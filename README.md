@@ -3,3 +3,5 @@
 Сайт: https://slovo.aleksandrslesar.workers.dev
 
 Папка `public` — сама читалка (статичные файлы). Cloudflare берёт её отсюда при каждом обновлении (`wrangler.jsonc`).
+
+Обновления: каждая загрузка в ветку main сама выкладывается на сайт.

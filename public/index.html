@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7A3324">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Слово">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Слово — читалка</title>
+<style>
+:root{--bg:#F6F1E7;--card:#FFFDF8;--ink:#2A2420;--muted:#7D7168;--line:#E3D9C8;--acc:#7A3324;--acc2:#E9D7C4;--hl:#F3E2B8;--tr:#5B4F46;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"PT Serif",Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --fs:20px;--lh:1.6;--face:var(--serif);--top:calc(52px + env(safe-area-inset-top));--bot:calc(60px + env(safe-area-inset-bottom))}
+[data-theme=light]{--bg:#FFFFFF;--card:#F7F7F8;--ink:#1D1D1F;--muted:#6E6E73;--line:#E5E5EA;--acc:#7A3324;--acc2:#F1E1DA;--hl:#FFF0B8;--tr:#48484A}
+[data-theme=dark]{--bg:#15171B;--card:#1E2126;--ink:#DAD5CC;--muted:#8E8A84;--line:#2E3238;--acc:#E0907C;--acc2:#3A2A26;--hl:#4A3D20;--tr:#B4ADA3}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer}
+[hidden]{display:none!important}
+.ibtn{width:42px;height:42px;display:inline-grid;place-items:center;border:0;background:none;border-radius:12px;color:var(--ink);flex:none}
+.ibtn:active{background:var(--acc2)}
+.ibtn svg{width:24px;height:24px}
+.btn{height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--acc);color:#fff;font-weight:600;font-size:16px}
+.btn.ghost{background:var(--acc2);color:var(--acc)}
+.btn.small{height:34px;padding:0 12px;font-size:14px;border-radius:10px}
+.btn:disabled{opacity:.45}
+/* ---------- shelf ---------- */
+#shelf{position:fixed;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+.sh-top{display:flex;align-items:center;gap:6px;margin-bottom:14px}
+.sh-top h1{font-family:var(--serif);font-size:30px;margin:0;flex:1;letter-spacing:.2px}
+.sh-top h1 small{display:block;font-family:var(--sans);font-size:13px;font-weight:400;color:var(--muted);letter-spacing:0}
+.addrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:18px}
+.addrow button{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12.5px;color:var(--ink)}
+.addrow svg{width:24px;height:24px;color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:18px 14px}
+.bk{display:flex;flex-direction:column;gap:6px;border:0;background:none;padding:0;text-align:left;position:relative}
+.bk .cv{aspect-ratio:2/3;width:100%;border-radius:6px;overflow:hidden;background:var(--acc2);box-shadow:0 1px 3px rgba(0,0,0,.15),0 6px 14px rgba(0,0,0,.06);display:grid;place-items:center}
+.bk .cv img{width:100%;height:100%;object-fit:cover;display:block}
+.bk .cv .gen{padding:10px;font-family:var(--serif);font-size:14px;line-height:1.25;color:var(--acc);text-align:center;word-break:break-word}
+.bk b{font-size:13.5px;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bk small{font-size:12px;color:var(--muted);line-height:1.3}
+.bk .bar{height:3px;border-radius:2px;background:var(--line);overflow:hidden}
+.bk .bar i{display:block;height:100%;background:var(--acc)}
+.bk .more{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:15px;border:0;background:rgba(0,0,0,.45);color:#fff;display:grid;place-items:center;font-size:18px;line-height:1}
+.empty{text-align:center;color:var(--muted);padding:40px 10px;line-height:1.5}
+.empty b{display:block;font-family:var(--serif);font-size:22px;color:var(--ink);margin-bottom:6px;font-weight:600}
+/* ---------- reader ---------- */
+#reader{position:fixed;inset:0}
+.topbar{position:absolute;left:0;right:0;top:0;height:var(--top);padding:env(safe-area-inset-top) 4px 0;display:flex;align-items:center;gap:2px;background:var(--bg);border-bottom:1px solid var(--line);z-index:5}
+.topbar .ttl{flex:1;min-width:0;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.chip{height:30px;padding:0 10px;border-radius:15px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex:none}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+#pages{position:absolute;left:0;right:0;top:var(--top);bottom:var(--bot);transition:top .25s,bottom .25s;overflow-y:auto;-webkit-overflow-scrolling:touch;overflow-anchor:none}
+.col{max-width:720px;margin:0 auto;padding:8px 20px 40vh}
+.pg{position:relative;padding-top:6px}
+.pg-h{display:flex;align-items:center;gap:8px;margin:14px 0 6px;color:var(--muted);font-size:12px;font-family:var(--sans)}
+.pg-h:before,.pg-h:after{content:"";flex:1;height:1px;background:var(--line)}
+.pg-h button{border:0;background:none;color:var(--muted);font-size:12px;padding:4px 6px;border-radius:8px}
+.scan{display:block;width:100%;border-radius:6px;margin:4px 0 12px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+[data-theme=dark] .scan{filter:brightness(.85)}
+.p{font-family:var(--face);font-size:var(--fs);line-height:var(--lh);margin:0 0 .7em;text-indent:1.4em;hyphens:auto;-webkit-hyphens:auto;border-radius:6px;transition:background .2s}
+.p.h{text-indent:0;font-weight:700;font-size:calc(var(--fs) * 1.12);text-align:center;margin:1em 0 .6em;hyphens:manual}
+.p.speaking{background:var(--hl);box-shadow:0 0 0 6px var(--hl)}
+.p .tr{display:block;text-indent:0;margin-top:.35em;padding-left:.8em;border-left:3px solid var(--acc2);color:var(--tr);font-size:.92em}
+.tronly .p .o{display:none}
+.tronly .p .tr{border:0;padding:0;margin:0;color:var(--ink);font-size:1em;display:inline}
+.state{font-size:14px;color:var(--muted);padding:18px 0;text-align:center;line-height:1.5}
+.state .btn{margin-top:10px}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-3px;margin-right:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.topbar,.bottombar{transition:transform .25s}
+#reader.bars-off .topbar{transform:translateY(-100%)}
+#reader.bars-off .bottombar{transform:translateY(100%)}
+#reader.bars-off #pages{top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom)}
+.bottombar .pos{cursor:pointer}
+.navnum{display:flex;align-items:center;gap:8px;margin:6px 0 2px}
+.navnum b{font-size:28px;font-family:var(--serif);min-width:3ch}
+.navnum span{color:var(--muted);font-size:14px}
+input[type=range].slider{width:100%;height:36px;accent-color:var(--acc);margin:4px 0 6px}
+.tabs{display:flex;gap:6px;margin:14px 0 8px}
+.tabs button{flex:1;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:14px}
+.tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.nlist{display:flex;flex-direction:column;max-height:42vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.nlist button{border:0;border-bottom:1px solid var(--line);background:none;text-align:left;padding:11px 2px;font-size:15px;display:flex;gap:10px;align-items:baseline}
+.nlist button small{color:var(--muted);font-size:12.5px;flex:none;min-width:4.2em}
+.nlist button span{flex:1;line-height:1.35}
+.nlist button mark{background:var(--hl);color:inherit;border-radius:3px}
+.nlist button .x{flex:none;color:var(--muted);padding:0 6px}
+.nlist .empty2{color:var(--muted);font-size:14px;padding:14px 2px;line-height:1.45}
+.p.flash{animation:fl 1.8s ease}
+@keyframes fl{0%,40%{background:var(--hl);box-shadow:0 0 0 6px var(--hl)}100%{background:transparent;box-shadow:0 0 0 6px transparent}}
+.bottombar{position:absolute;left:0;right:0;bottom:0;height:var(--bot);padding:0 8px env(safe-area-inset-bottom);display:flex;align-items:center;gap:4px;background:var(--bg);border-top:1px solid var(--line);z-index:5}
+.bottombar .pos{flex:1;min-width:0;font-size:12.5px;color:var(--muted);text-align:center;line-height:1.25;padding:0 4px}
+.bottombar .pos b{display:block;color:var(--ink);font-weight:600;font-size:13px}
+.play{width:48px;height:48px;border-radius:24px;border:0;background:var(--acc);color:#fff;display:grid;place-items:center;flex:none}
+.play svg{width:24px;height:24px}
+.prog{position:absolute;left:0;right:0;top:-1px;height:2px;background:transparent}
+.prog i{display:block;height:100%;background:var(--acc);width:0}
+/* ---------- sheets, popups ---------- */
+#veil{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-height:88vh;overflow-y:auto;background:var(--card);border-radius:18px 18px 0 0;padding:8px 18px calc(20px + env(safe-area-inset-bottom));z-index:21;box-shadow:0 -8px 30px rgba(0,0,0,.2);max-width:640px;margin:0 auto}
+#sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
+#sheet h2{font-size:19px;margin:4px 0 12px;font-family:var(--serif)}
+#sheet h3{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:18px 0 8px;font-weight:600}
+#sheet p.note{font-size:13.5px;color:var(--muted);line-height:1.45;margin:6px 0}
+#sheet a{color:var(--acc)}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}
+.row .lbl{flex:1;font-size:15px;min-width:120px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:none;padding:7px 12px;font-size:14px;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--acc);color:#fff}
+.inp{width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px}
+textarea.inp{height:180px;padding:10px 12px;line-height:1.45;resize:vertical;font-family:var(--sans)}
+select.inp{appearance:auto}
+.menu{display:flex;flex-direction:column}
+.menu button{display:flex;align-items:center;gap:12px;border:0;background:none;padding:13px 4px;font-size:16px;text-align:left;border-bottom:1px solid var(--line)}
+.menu button:last-child{border-bottom:0}
+.menu button svg{width:22px;height:22px;color:var(--acc);flex:none}
+.menu button small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.menu button.danger{color:#B3261E}.menu button.danger svg{color:#B3261E}
+#pop{position:fixed;z-index:15;background:var(--ink);color:var(--bg);border-radius:12px;display:flex;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#pop button{border:0;background:none;color:inherit;padding:10px 14px;font-size:14.5px;white-space:nowrap;border-right:1px solid rgba(127,127,127,.35)}
+#pop button:last-child{border-right:0}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:40;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;line-height:1.4;max-width:calc(100% - 32px);width:max-content;box-shadow:0 6px 20px rgba(0,0,0,.25);text-align:center}
+#zoom{position:fixed;inset:0;z-index:30;background:#111;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom}
+#zoom img{display:block;width:100%;height:auto}
+#zoom.big img{width:250%}
+#zoom .ibtn{position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;background:rgba(0,0,0,.55);color:#fff}
+.drop{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(122,51,36,.18);border:3px dashed var(--acc);font-size:20px;color:var(--acc);font-weight:600}
+.pbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:8px 0}
+.pbar i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+</style>
+</head>
+<body>
+<!-- ========== полка ========== -->
+<div id="shelf">
+  <div class="sh-top">
+    <h1>Слово<small>читалка книг на любом языке</small></h1>
+    <button class="ibtn" id="setBtn" aria-label="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+  <div class="addrow">
+    <button id="addFile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"/></svg>Файл</button>
+    <button id="addPhoto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>Фото</button>
+    <button id="addCam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Камера</button>
+    <button id="addText"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M8 12h8M8 16h5"/></svg>Текст</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden><b>Полка пока пустая</b>Добавьте книгу: PDF (и сканы), EPUB, FB2, TXT, DOCX, фото страниц или рукописи. Русский, английский, испанский, французский и другие языки.</div>
+</div>
+
+<!-- ========== читалка ========== -->
+<div id="reader" hidden>
+  <div class="topbar">
+    <button class="ibtn" id="backBtn" aria-label="На полку"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="ttl" id="rTitle"></div>
+    <button class="chip" id="langChip" title="Язык книги">RU</button>
+    <button class="chip" id="trChip" hidden>Перевод</button>
+    <button class="ibtn" id="navBtn" aria-label="Страницы, оглавление, поиск, закладки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h11M4 12h16M4 18h9"/><circle cx="19" cy="6" r="1.4" fill="currentColor"/></svg></button>
+    <button class="ibtn" id="aaBtn" aria-label="Вид"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19l5-13 5 13M4.8 14.5h6.4M15 19l3.2-8 3.2 8M16 16.5h4.4"/></svg></button>
+    <button class="ibtn" id="moreBtn" aria-label="Ещё"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
+  </div>
+  <div id="pages"><div class="col" id="col"></div></div>
+  <div class="bottombar">
+    <div class="prog"><i id="progBar"></i></div>
+    <button class="ibtn" id="prevBtn" aria-label="Предыдущий абзац"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+    <div class="pos" id="posTxt"></div>
+    <button class="play" id="playBtn" aria-label="Читать вслух"><svg viewBox="0 0 24 24" fill="currentColor" id="playIco"><path d="M8 5v14l11-7z"/></svg></button>
+    <div class="pos" id="voiceTxt"></div>
+    <button class="ibtn" id="nextBtn" aria-label="Следующий абзац"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+  </div>
+</div>
+
+<div id="veil" hidden></div>
+<div id="sheet" hidden></div>
+<div id="pop" hidden></div>
+<div id="toast" hidden></div>
+<div id="zoom" hidden><img alt=""><button class="ibtn" id="zoomX" aria-label="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="drop" id="drop" hidden>Отпустите файл, чтобы добавить книгу</div>
+<input type="file" id="fFile" multiple hidden accept=".pdf,.epub,.fb2,.zip,.txt,.docx,.htm,.html,.xhtml,.md,.djvu,.djv,application/pdf,application/epub+zip,text/plain,image/*">
+<input type="file" id="fPhoto" multiple hidden accept="image/*">
+<input type="file" id="fCam" hidden accept="image/*" capture="environment">
+
+<script>
+'use strict';
+/* =====================================================================
+   Читалка «Слово»: книги на любом языке, сканы, фото и рукописи.
+   Всё хранится на телефоне (IndexedDB). Распознавание — Gemini по вашему
+   ключу, без ключа или при лимите — прямо на телефоне (Tesseract).
+   ===================================================================== */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const S=Object.assign({fs:20,lh:1.6,theme:'paper',face:'serif',rate:1,voice:'o',target:'ru',ocr:'auto',voices:{},trOnly:false,engine:'phone',gvoice:'Kore',zones:true,anim:true,immersive:false},store.get('slovo.s',{}));
+const K=Object.assign({gemini:'',groq:''},store.get('slovo.k',{}));
+const saveS=()=>store.set('slovo.s',S),saveK=()=>store.set('slovo.k',K);
+/* Память телефона. iPhone закрывает страницу, если она занимает слишком много памяти.
+   Если в прошлый раз читалка закрылась посреди чтения, дальше она работает в экономном режиме. */
+let crashedLast=!!store.get('slovo.open',null);
+if(crashedLast&&!S.lowMem){S.lowMem=true;saveS()}
+const MEM={scanPx:()=>S.lowMem?1000:isIOS?1200:1600,scanAround:()=>S.lowMem?1:2,keepPages:()=>S.lowMem?4:isIOS?6:10,cache:()=>S.lowMem?3:isIOS?5:12};
+
+let toastT=0;
+function toast(msg,ms){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,ms||3200)}
+function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector('script[src="'+src+'"]')&&loadScript.done[src])return res();const s=document.createElement('script');s.src=src;s.onload=()=>{loadScript.done[src]=1;res()};s.onerror=()=>rej(new Error('Не загрузился '+src));document.head.appendChild(s)})}
+loadScript.done={};
+
+/* ---------- языки ---------- */
+const LANGS={ru:['Русский','ru-RU','rus'],uk:['Українська','uk-UA','ukr'],be:['Беларуская','be-BY','bel'],en:['English','en-US','eng'],es:['Español','es-ES','spa'],fr:['Français','fr-FR','fra'],
+  de:['Deutsch','de-DE','deu'],it:['Italiano','it-IT','ita'],pt:['Português','pt-PT','por'],pl:['Polski','pl-PL','pol'],ca:['Català','ca-ES','cat'],nl:['Nederlands','nl-NL','nld'],
+  tr:['Türkçe','tr-TR','tur'],el:['Ελληνικά','el-GR','ell'],he:['עברית','he-IL','heb'],ar:['العربية','ar-SA','ara'],zh:['中文','zh-CN','chi_sim'],ja:['日本語','ja-JP','jpn'],ko:['한국어','ko-KR','kor']};
+const LNAME_RU={ru:'русский',uk:'украинский',be:'белорусский',en:'английский',es:'испанский',fr:'французский',de:'немецкий',it:'итальянский',pt:'португальский',pl:'польский',ca:'каталанский',nl:'нидерландский',tr:'турецкий',el:'греческий',he:'иврит',ar:'арабский',zh:'китайский',ja:'японский',ko:'корейский'};
+const LEN={ru:'Russian',uk:'Ukrainian',be:'Belarusian',en:'English',es:'Spanish',fr:'French',de:'German',it:'Italian',pt:'Portuguese',pl:'Polish',ca:'Catalan',nl:'Dutch',tr:'Turkish',el:'Greek',he:'Hebrew',ar:'Arabic',zh:'Chinese',ja:'Japanese',ko:'Korean'};
+const STOP={en:'the and of to is in that it was for with as his he you not this but are be at by had have from',es:'el la de que y los las por con una es del se no un para su al lo como más pero sus le ya',
+  fr:'le la les de et des est un une que dans pour pas qui sur au il elle ne du se ce sont avec plus',de:'der die und das ist nicht ein eine zu den mit sich des auf für im dem von sie es auch',
+  it:'il di che e la per non un una sono del della le gli si come più ma anche nel alla questo',pt:'o a de que e do da não um uma para com os as no na se por mais mas ao seu sua é',
+  pl:'i w nie się na że z do jest to jak ale po co tak od za już przez',nl:'de het een en van in is dat op te zijn met voor niet aan er',ca:'el la de que i els les per amb una és del es no un al com més però',tr:'bir ve bu da de için ile ne çok daha gibi olarak ama'};
+const STOPS={};for(const k in STOP)STOPS[k]=new Set(STOP[k].split(' '));
+function detectLang(t){
+  t=String(t||'').slice(0,6000);
+  const cyr=(t.match(/[Ѐ-ӿ]/g)||[]).length,lat=(t.match(/[A-Za-zÀ-ɏ]/g)||[]).length,
+    han=(t.match(/[一-鿿]/g)||[]).length,kana=(t.match(/[぀-ヿ]/g)||[]).length,hang=(t.match(/[가-힯]/g)||[]).length,
+    gr=(t.match(/[Ͱ-Ͽ]/g)||[]).length,heb=(t.match(/[֐-׿]/g)||[]).length,arb=(t.match(/[؀-ۿ]/g)||[]).length;
+  const m=Math.max(cyr,lat,han+kana,hang,gr,heb,arb);if(!m)return '';
+  if(m===hang)return 'ko';if(m===han+kana)return kana>han*0.15?'ja':'zh';if(m===gr)return 'el';if(m===heb)return 'he';if(m===arb)return 'ar';
+  if(m===cyr){const uk=(t.match(/[іїєґІЇЄҐ]/g)||[]).length,be=(t.match(/[ўЎ]/g)||[]).length;if(be>cyr*0.004)return 'be';if(uk>cyr*0.01)return 'uk';return 'ru'}
+  const words=t.toLowerCase().match(/[a-zÀ-ɏ]+/g)||[];const sc={};for(const k in STOPS)sc[k]=0;
+  for(const w of words)for(const k in STOPS)if(STOPS[k].has(w))sc[k]++;
+  if(/ñ/i.test(t))sc.es+=3;if(/[çèêëœ]/i.test(t))sc.fr+=3;if(/[äöüß]/i.test(t))sc.de+=3;if(/[ãõ]/i.test(t))sc.pt+=3;if(/[łąęśźż]/i.test(t))sc.pl+=3;if(/[ğış]/.test(t))sc.tr+=3;
+  let best='en',bv=-1;for(const k in sc)if(sc[k]>bv){bv=sc[k];best=k}return best;
+}
+
+/* ---------- хранилище на телефоне (IndexedDB) ---------- */
+const DB={db:null,
+  open(){if(this.db)return Promise.resolve(this.db);return new Promise((res,rej)=>{const r=indexedDB.open('slovo',1);
+    r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('books',{keyPath:'id'});d.createObjectStore('files');d.createObjectStore('pages');d.createObjectStore('trans')};
+    r.onsuccess=()=>{this.db=r.result;res(this.db)};r.onerror=()=>rej(r.error)})},
+  async tx(st,mode,fn){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction(st,mode);const s=t.objectStore(st);let out;const q=fn(s);if(q)q.onsuccess=()=>{out=q.result};t.oncomplete=()=>res(out);t.onerror=t.onabort=()=>rej(t.error)})},
+  get(st,k){return this.tx(st,'readonly',s=>s.get(k))},
+  put(st,v,k){return this.tx(st,'readwrite',s=>k==null?s.put(v):s.put(v,k))},
+  del(st,k){return this.tx(st,'readwrite',s=>s.delete(k))},
+  all(st){return this.tx(st,'readonly',s=>s.getAll())},
+  keys(st,prefix){return this.tx(st,'readonly',s=>s.getAllKeys(IDBKeyRange.bound(prefix,prefix+'￿')))},
+  async range(st,prefix){const r=IDBKeyRange.bound(prefix,prefix+'\uffff');const keys=await this.tx(st,'readonly',s=>s.getAllKeys(r));const vals=await this.tx(st,'readonly',s=>s.getAll(r));return {keys,vals}},
+  delPrefix(st,prefix){return this.tx(st,'readwrite',s=>s.delete(IDBKeyRange.bound(prefix,prefix+'￿')))}
+};
+const pkey=(id,n)=>id+':'+String(n).padStart(5,'0');
+const tkey=(id,n,l)=>id+':'+String(n).padStart(5,'0')+':'+l;
+
+/* ===================================================================
+   ДОБАВЛЕНИЕ КНИГ
+   =================================================================== */
+const newId=()=>'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function titleFromName(name){
+  let t=String(name||'Книга').replace(/\.(fb2\.zip|[a-z0-9]{2,5})$/i,'').replace(/^\d{5,}[-_ ]+/,'').replace(/[_]+/g,' ').replace(/(\S)-(?=\S)/g,'$1 ').replace(/\s*\((z-lib\.org|z-library|pdfdrive[^)]*)\)/ig,'').replace(/\s+/g,' ').trim();
+  return t||'Книга';
+}
+function decodeText(buf,hint){
+  const u=new Uint8Array(buf);
+  if(u[0]===0xFF&&u[1]===0xFE)return new TextDecoder('utf-16le').decode(buf);
+  if(u[0]===0xFE&&u[1]===0xFF)return new TextDecoder('utf-16be').decode(buf);
+  if(hint){try{return new TextDecoder(hint).decode(buf)}catch(e){}}
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){}
+  // русские файлы без UTF-8 почти всегда в windows-1251 (иногда KOI8-R)
+  const w=new TextDecoder('windows-1251').decode(buf),k=new TextDecoder('koi8-r').decode(buf);
+  const score=s=>(s.match(/[оеаинтсрвл]/g)||[]).length-(s.match(/[ЪЫЬЭЮЯъ]/g)||[]).length*3;
+  return score(k)>score(w)*1.3?k:w;
+}
+const clean=s=>String(s||'').replace(/­/g,'').replace(/[​﻿]/g,'').replace(/\s+/g,' ').trim();
+// абзацы → «страницы» примерно по 3000 знаков: так большая книга открывается мгновенно, грузится только нужный кусок
+function paginate(paras){
+  const pages=[];let cur=[],len=0;
+  for(const p of paras){if(!p.t)continue;
+    if(cur.length&&(len+p.t.length>3200||(p.h&&len>1200))){pages.push(cur);cur=[];len=0}
+    cur.push(p);len+=p.t.length;
+    if(len>4500){pages.push(cur);cur=[];len=0}}
+  if(cur.length)pages.push(cur);return pages;
+}
+function parasFromPlain(txt){
+  txt=txt.replace(/\r\n?/g,'\n');
+  const lines=txt.split('\n');const blank=lines.filter(l=>!l.trim()).length;
+  let paras=[];
+  if(blank>lines.length*0.15){paras=txt.split(/\n\s*\n/).map(b=>({t:clean(b.replace(/-\n(?=\p{Ll})/gu,''))}))}
+  else{
+    // жёсткие переносы строк (по 60–80 знаков) склеиваются в абзацы
+    const ls=lines.map(l=>l.replace(/\s+$/,'')).filter(l=>l.trim());const lens=ls.map(l=>l.length).sort((a,b)=>a-b);const med=lens[lens.length>>1]||0;
+    const wrapped=med>45&&ls.filter(l=>Math.abs(l.length-med)<12).length>ls.length*0.5;
+    if(!wrapped){
+      // строка без точки в конце, а следующая с маленькой буквы — это один абзац
+      let cur='';for(const l of ls){const t=l.trim();if(cur&&!(/[^.!?…:»"”;)]$/.test(cur)&&/^\p{Ll}/u.test(t))){paras.push({t:clean(cur)});cur=''}
+        cur=cur?(/-$/.test(cur)?cur.slice(0,-1)+t:cur+' '+t):t}if(cur)paras.push({t:clean(cur)})}
+    else{let cur='';for(const l of ls){const indent=/^\s{2,}|^\t/.test(l);if(cur&&(indent||(/[.!?…:»"]$/.test(cur.trim())&&cur.length<med*0.85))){paras.push({t:clean(cur)});cur=''}
+      cur=cur?(/-$/.test(cur)?cur.slice(0,-1)+l.trim():cur+' '+l.trim()):l.trim()}if(cur)paras.push({t:clean(cur)})}
+  }
+  return paras.filter(p=>p.t).map(p=>p.t.length<70&&/^(глава|часть|chapter|part|capítulo|chapitre|kapitel)\b/i.test(p.t)?{t:p.t,h:1}:p);
+}
+const BLOCK_SEL='p,h1,h2,h3,h4,h5,h6,li,blockquote,div,pre,dd,dt,td,th,figcaption,section,article,aside';
+function parasFromDom(root){
+  const out=[];if(!root)return out;
+  const els=[...root.querySelectorAll(BLOCK_SEL)].filter(e=>!e.querySelector(BLOCK_SEL));
+  if(!els.length){const t=clean(root.textContent);if(t)out.push({t});return out}
+  for(const e of els){const t=clean(e.textContent);if(!t)continue;const tag=e.localName.toLowerCase();out.push(/^h[1-6]$/.test(tag)?{t,h:1}:{t})}
+  return out;
+}
+async function zipLib(){if(!window.JSZip)await loadScript('lib/jszip.min.js');return window.JSZip}
+async function importEpub(file){
+  const JSZip=await zipLib();const z=await JSZip.loadAsync(file);
+  if(z.file('META-INF/slovo/book.json'))return {restored:await unpackSlovo(z,file)};
+  const cont=await z.file('META-INF/container.xml').async('string');
+  const opfPath=(cont.match(/full-path="([^"]+)"/)||[])[1];if(!opfPath)throw new Error('EPUB без оглавления');
+  const base=opfPath.includes('/')?opfPath.slice(0,opfPath.lastIndexOf('/')+1):'';
+  const opf=new DOMParser().parseFromString(await z.file(opfPath).async('string'),'application/xml');
+  const meta=n=>{const e=opf.getElementsByTagNameNS('*',n)[0];return e?clean(e.textContent):''};
+  const items={};for(const it of opf.getElementsByTagNameNS('*','item'))items[it.getAttribute('id')]={href:it.getAttribute('href'),type:it.getAttribute('media-type'),props:it.getAttribute('properties')||''};
+  const resolve=h=>{const parts=(base+decodeURIComponent(h)).split('/');const o=[];for(const p of parts){if(p==='..')o.pop();else if(p!=='.')o.push(p)}return o.join('/')};
+  const paras=[];
+  for(const ir of opf.getElementsByTagNameNS('*','itemref')){
+    const it=items[ir.getAttribute('idref')];if(!it)continue;const f=z.file(resolve(it.href));if(!f)continue;
+    const src=await f.async('string');let doc=new DOMParser().parseFromString(src,'application/xhtml+xml');
+    if(doc.getElementsByTagName('parsererror').length)doc=new DOMParser().parseFromString(src,'text/html');
+    const body=doc.getElementsByTagName('body')[0];paras.push(...parasFromDom(body));
+  }
+  let cover='';try{let cid='';for(const m of opf.getElementsByTagNameNS('*','meta'))if(m.getAttribute('name')==='cover')cid=m.getAttribute('content');
+    let it=items[cid];if(!it)it=Object.values(items).find(x=>/cover-image/.test(x.props))||Object.values(items).find(x=>/image/.test(x.type||'')&&/cover/i.test(x.href));
+    if(it){const f=z.file(resolve(it.href));if(f)cover=await thumb(await f.async('blob'))}}catch(e){}
+  return {title:meta('title')||titleFromName(file.name),author:meta('creator'),lang:(meta('language')||'').slice(0,2).toLowerCase(),paras,cover};
+}
+async function importFb2(file){
+  let buf;
+  if(/\.zip$/i.test(file.name)){const JSZip=await zipLib();const z=await JSZip.loadAsync(file);const f=Object.values(z.files).find(x=>/\.fb2$/i.test(x.name));
+    if(!f){const e=Object.values(z.files).find(x=>/\.(epub|txt|pdf|docx)$/i.test(x.name));if(e){const b=await e.async('blob');return {redirect:new File([b],e.name.split('/').pop())}}throw new Error('В архиве нет книги')}
+    buf=await f.async('arraybuffer')}else buf=await file.arrayBuffer();
+  const head=new TextDecoder('ascii').decode(new Uint8Array(buf.slice(0,200)));const enc=(head.match(/encoding=["']([^"']+)/i)||[])[1];
+  const xml=decodeText(buf,enc&&!/utf-?8/i.test(enc)?enc.toLowerCase():null);
+  let doc=new DOMParser().parseFromString(xml,'application/xml');
+  if(doc.getElementsByTagName('parsererror').length)doc=new DOMParser().parseFromString(xml,'text/html');
+  const ti=doc.querySelector('title-info');
+  const title=ti&&ti.querySelector('book-title')?clean(ti.querySelector('book-title').textContent):titleFromName(file.name);
+  const au=ti&&ti.querySelector('author');const author=au?clean([...au.children].filter(c=>/first-name|middle-name|last-name|nickname/.test(c.localName)).map(c=>c.textContent).join(' ')):'';
+  const lang=ti&&ti.querySelector('lang')?clean(ti.querySelector('lang').textContent).slice(0,2).toLowerCase():'';
+  const paras=[];
+  for(const body of doc.querySelectorAll('body')){
+    const notes=/notes|comments/i.test(body.getAttribute('name')||'');
+    if(notes)paras.push({t:'Примечания',h:1});
+    for(const e of body.querySelectorAll('p,v,subtitle,text-author')){
+      const t=clean(e.textContent);if(!t)continue;
+      if(e.closest('title'))paras.push({t,h:1});else if(e.localName==='subtitle')paras.push({t,h:1});else paras.push({t});
+    }
+  }
+  let cover='';try{const im=doc.querySelector('coverpage image');const href=im&&(im.getAttribute('l:href')||im.getAttribute('xlink:href')||im.getAttributeNS('http://www.w3.org/1999/xlink','href')||im.getAttribute('href'));
+    if(href){const bin=[...doc.querySelectorAll('binary')].find(b=>b.getAttribute('id')===href.replace('#',''));
+      if(bin){const raw=atob(bin.textContent.replace(/\s+/g,''));const u=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)u[i]=raw.charCodeAt(i);cover=await thumb(new Blob([u],{type:bin.getAttribute('content-type')||'image/jpeg'}))}}}catch(e){}
+  return {title,author,lang,paras,cover};
+}
+async function importDocx(file){
+  const JSZip=await zipLib();const z=await JSZip.loadAsync(file);
+  const doc=new DOMParser().parseFromString(await z.file('word/document.xml').async('string'),'application/xml');
+  const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';const paras=[];
+  for(const p of doc.getElementsByTagNameNS(W,'p')){
+    let t='';const walk=n=>{for(const c of n.childNodes){if(c.nodeType!==1)continue;const ln=c.localName;if(ln==='t')t+=c.textContent;else if(ln==='tab')t+=' ';else if(ln==='br')t+=' ';else if(ln!=='instrText'&&ln!=='delText')walk(c)}};walk(p);
+    t=clean(t);if(!t)continue;const st=p.getElementsByTagNameNS(W,'pStyle')[0];const sv=st?st.getAttributeNS(W,'val')||st.getAttribute('w:val')||'':'';
+    paras.push(/heading|title|заголов/i.test(sv)?{t,h:1}:{t});
+  }
+  let title='';try{const c=await z.file('docProps/core.xml').async('string');title=clean((c.match(/<dc:title>([^<]*)/)||[])[1])}catch(e){}
+  return {title:title||titleFromName(file.name),author:'',lang:'',paras,cover:''};
+}
+async function importHtml(file){
+  const txt=decodeText(await file.arrayBuffer());const doc=new DOMParser().parseFromString(txt,'text/html');
+  doc.querySelectorAll('script,style,nav,header,footer,noscript').forEach(e=>e.remove());
+  return {title:clean(doc.title)||titleFromName(file.name),author:'',lang:(doc.documentElement.lang||'').slice(0,2),paras:parasFromDom(doc.body),cover:''};
+}
+async function importTxt(file){return {title:titleFromName(file.name),author:'',lang:'',paras:parasFromPlain(decodeText(await file.arrayBuffer())),cover:''}}
+
+async function saveTextBook(r,src){
+  const paras=r.paras.filter(p=>p.t);if(!paras.length)throw new Error('В файле не нашлось текста');
+  const pages=paginate(paras);const id=newId();
+  const lang=LANGS[r.lang]?r.lang:detectLang(paras.slice(0,80).map(p=>p.t).join(' '))||'ru';
+  const book={id,title:r.title,author:r.author||'',lang,kind:'text',n:pages.length,cover:r.cover||'',added:Date.now(),opened:0,pos:{n:0,i:0},tr:false,scan:false,src,chars:pages.map(p=>p.reduce((a,x)=>a+x.t.length,0))};
+  const d=await DB.open();
+  await new Promise((res,rej)=>{const t=d.transaction('pages','readwrite');const s=t.objectStore('pages');pages.forEach((p,n)=>s.put({paras:p,src:'text'},pkey(id,n)));t.oncomplete=res;t.onerror=()=>rej(t.error)});
+  await DB.put('books',book);return book;
+}
+
+/* ---------- PDF ---------- */
+let pdfLibP=null;
+function pdfLib(){if(!pdfLibP)pdfLibP=loadScript('lib/pdf.min.js').then(()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';return pdfjsLib});return pdfLibP}
+const pdfDocs=new Map();
+// PDF читается кусками прямо из памяти телефона: даже книга на 150 МБ открывается сразу и не забивает память
+async function openPdf(id,blob){
+  if(pdfDocs.has(id))return pdfDocs.get(id);
+  const lib=await pdfLib();
+  if(!blob){const f=await DB.get('files',id);blob=f&&f.blob}
+  if(!blob)throw new Error('Файл книги не найден');
+  const first=new Uint8Array(await blob.slice(0,Math.min(blob.size,262144)).arrayBuffer());
+  const tr=new lib.PDFDataRangeTransport(blob.size,first);
+  tr.requestDataRange=(b,e)=>{blob.slice(b,e).arrayBuffer().then(a=>tr.onDataRange(b,new Uint8Array(a)))};
+  const p=lib.getDocument({range:tr,length:blob.size,disableAutoFetch:true,disableStream:true,isEvalSupported:false,cMapUrl:'lib/cmaps/',cMapPacked:true,standardFontDataUrl:'lib/standard_fonts/'}).promise;
+  pdfDocs.set(id,p);p.catch(()=>pdfDocs.delete(id));
+  if(pdfDocs.size>3){const k=pdfDocs.keys().next().value;const old=pdfDocs.get(k);pdfDocs.delete(k);old.then(d=>d.destroy()).catch(()=>{})}
+  return p;
+}
+const MOJI=/[ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿ]/g;
+function textUsable(t){
+  const letters=(t.match(/\p{L}/gu)||[]).length;if(letters<25)return false;
+  const moji=(t.match(MOJI)||[]).length;if(moji>letters*0.3)return false; // русский текст в сломанной кодировке
+  const bad=(t.match(/[�\u0000-\u0008]/g)||[]).length;if(bad>letters*0.05)return false;
+  const words=t.split(/\s+/).filter(w=>/\p{L}/u.test(w));if(!words.length)return false;
+  const avg=letters/words.length;if(avg<2.2||avg>16)return false;
+  return true;
+}
+async function pdfPageText(doc,n){
+  const page=await doc.getPage(n+1);const tc=await page.getTextContent();const vp=page.getViewport({scale:1});
+  const items=tc.items.filter(it=>it.str!=null&&it.transform);
+  if(!items.length)return null;
+  const lines=[];
+  for(const it of items){const x=it.transform[4],y=it.transform[5],h=Math.abs(it.transform[3])||Math.abs(it.height)||10;
+    let L=lines.find(l=>Math.abs(l.y-y)<h*0.45);if(!L){L={y,h,parts:[]};lines.push(L)}
+    // жирный шрифт иногда напечатан двумя-тремя слоями — второй слой пропускаем
+    if(it.str.trim()&&L.parts.some(q=>q.s===it.str&&Math.abs(q.x-x)<Math.max(2,(it.width||0)*0.3)))continue;
+    L.parts.push({x,w:it.width||0,s:it.str})}
+  lines.forEach(l=>{l.parts.sort((a,b)=>a.x-b.x);let s='',end=null;for(const p of l.parts){if(end!=null&&p.x-end>l.h*0.25&&!/\s$/.test(s)&&!/^\s/.test(p.s))s+=' ';s+=p.s;end=p.x+p.w}
+    l.t=s.replace(/\s+/g,' ').trim();l.x0=l.parts[0].x;l.x1=end||l.x0});
+  let ls=lines.filter(l=>l.t).sort((a,b)=>b.y-a.y);
+  // колонтитулы и номера страниц
+  ls=ls.filter((l,k)=>!(/^[\divxlc\s.\-–—]{1,7}$/i.test(l.t)&&(k===0||k===ls.length-1)));
+  const all=ls.map(l=>l.t).join(' ');if(!textUsable(all))return null;
+  const hs=ls.map(l=>l.h).sort((a,b)=>a-b),h=hs[hs.length>>1]||10;
+  const minX=Math.min(...ls.map(l=>l.x0)),maxX=Math.max(...ls.map(l=>l.x1)),width=maxX-minX||1;
+  const paras=[];let cur=null,prev=null;
+  for(const l of ls){
+    const gap=prev?prev.y-l.y:0,indent=l.x0-minX>h*0.8&&l.x0-minX<width*0.3,prevShort=prev&&prev.x1<maxX-width*0.12;
+    const big=l.h>h*1.25;
+    if(!cur||gap>h*1.9||(indent&&prev&&/[.!?…:»"”)]$/.test(prev.t))||(prevShort&&/[.!?…:»"”]$/.test(prev.t))||big!==cur.big){cur={ls:[],big};paras.push(cur)}
+    cur.ls.push(l.t);prev=l;
+  }
+  const out=paras.map(p=>{let t='';for(const s of p.ls){if(!t)t=s;else if(/[\-­]$/.test(t)&&/^\p{Ll}/u.test(s))t=t.replace(/[\-­]$/,'')+s;else t+=' '+s}
+    t=clean(t);return p.big&&t.length<120?{t,h:1}:{t}}).filter(p=>p.t);
+  try{page.cleanup()}catch(e){}
+  return out.length?out:null;
+}
+async function renderPdfPage(doc,n,maxSide){
+  const page=await doc.getPage(n+1);const vp0=page.getViewport({scale:1});
+  const scale=Math.min(maxSide/Math.max(vp0.width,vp0.height),4);const vp=page.getViewport({scale});
+  const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  await page.render({canvasContext:x,viewport:vp}).promise;try{page.cleanup()}catch(e){}
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',0.86));c.width=c.height=0;return b;
+}
+async function importPdf(file){
+  const id=newId();await DB.put('files',{blob:file,name:file.name,type:'pdf'},id);
+  const doc=await openPdf(id,file);const n=doc.numPages;
+  let title='',author='';try{const m=await doc.getMetadata();const i=m&&m.info||{};title=clean(i.Title);author=clean(i.Author);const bad=t=>(t.match(MOJI)||[]).length>2||/[\uFFFD\u0000-\u001f]/.test(t)||!/\p{L}{2}/u.test(t);if(bad(title))title='';if(bad(author))author=''}catch(e){}
+  if(!title||/^(untitled|microsoft word|документ|document)/i.test(title)||title.length<3)title=titleFromName(file.name);
+  // есть ли в PDF настоящий текст (или это скан)
+  let textPages=0,sample='',tried=0;const probe=[...new Set([Math.min(n-1,4),Math.floor(n*0.3),Math.floor(n*0.6),Math.min(n-1,Math.floor(n*0.8))])];
+  for(const k of probe){tried++;try{const t=await pdfPageText(doc,k);if(t){textPages++;sample+=t.map(p=>p.t).join(' ')+' '}}catch(e){}}
+  const scan=textPages<tried/2;
+  let cover='';try{cover=await thumb(await renderPdfPage(doc,0,420))}catch(e){}
+  const book={id,title,author,lang:sample?detectLang(sample):'',kind:'pdf',n,cover,added:Date.now(),opened:0,pos:{n:0,i:0},tr:false,scan,ocr:scan,src:file.name,size:file.size};
+  await DB.put('books',book);return book;
+}
+/* ---------- фото страниц ---------- */
+async function importImages(files,appendTo){
+  let book=appendTo,list=[];
+  if(book){const f=await DB.get('files',book.id);list=(f&&f.blobs)||[]}
+  for(const f of files)list.push(await shrinkImage(f,2200));
+  if(!book){book={id:newId(),title:files.length===1?titleFromName(files[0].name.replace(/^(IMG|image|photo)[_-]?/i,'Фото ')):'Фото страниц '+new Date().toLocaleDateString('ru-RU'),author:'',lang:'',kind:'img',n:0,cover:'',added:Date.now(),opened:0,pos:{n:0,i:0},tr:false,scan:true,src:'photo'};
+    if(/^Фото \d|^Фото $|^\d+$/.test(book.title)||book.title.length<3)book.title='Фото '+new Date().toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
+  await DB.put('files',{blobs:list,type:'img'},book.id);
+  book.n=list.length;if(!book.cover)book.cover=await thumb(list[0]);await DB.put('books',book);return book;
+}
+async function shrinkImage(file,maxSide){
+  try{const bm=await createImageBitmap(file,{imageOrientation:'from-image'});const s=Math.min(1,maxSide/Math.max(bm.width,bm.height));
+    if(s>=1&&file.size<2.5e6&&/jpe?g|png|webp/.test(file.type)){bm.close&&bm.close();return file}
+    const c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);bm.close&&bm.close();
+    const b=await new Promise(r=>c.toBlob(r,'image/jpeg',0.88));c.width=c.height=0;return b||file}catch(e){return file}
+}
+async function thumb(blob){
+  try{const bm=await createImageBitmap(blob);const w=180,h=Math.round(bm.height*w/bm.width);const c=document.createElement('canvas');c.width=w;c.height=Math.min(h,330);
+    c.getContext('2d').drawImage(bm,0,0,w,h);bm.close&&bm.close();return c.toDataURL('image/jpeg',0.62)}catch(e){return ''}
+}
+
+async function importOne(file){
+  const name=file.name||'',ext=(name.match(/\.([a-z0-9]+)$/i)||[])[1]||'';const e=ext.toLowerCase();
+  if(/^image\//.test(file.type)||/^(jpe?g|png|webp|heic|heif|gif|bmp|tiff?)$/.test(e))return importImages([file]);
+  if(e==='pdf'||file.type==='application/pdf')return importPdf(file);
+  if(e==='djvu'||e==='djv')throw new Error('DJVU пока не открываю. Сохраните книгу как PDF или пришлите её мне в чат — добавлю этот формат.');
+  let r;
+  if(e==='epub')r=await importEpub(file);
+  else if(e==='fb2'||e==='zip'||/\.fb2\.zip$/i.test(name))r=await importFb2(file);
+  else if(e==='docx')r=await importDocx(file);
+  else if(/^x?html?$/.test(e))r=await importHtml(file);
+  else if(e==='doc'||e==='rtf')throw new Error('Формат .'+e+' не открываю. Сохраните файл как DOCX, PDF или TXT.');
+  else r=await importTxt(file);
+  if(r.redirect)return importOne(r.redirect);
+  if(r.restored)return r.restored;
+  return saveTextBook(r,name);
+}
+let importing=false;
+async function importFiles(files){
+  files=[...files];if(!files.length)return;
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  const imgs=files.filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name)),rest=files.filter(f=>!imgs.includes(f));
+  importing=true;let last=null,ok=0;
+  try{
+    if(imgs.length){toast('Добавляю фото ('+imgs.length+')…',20000);last=await importImages(imgs);ok++}
+    for(const f of rest){toast('Добавляю «'+titleFromName(f.name)+'»…',30000);
+      try{last=await importOne(f);ok++}catch(e){console.error(e);toast(e.message||'Не получилось открыть файл',6000);await sleep(2500)}}
+  }finally{importing=false}
+  await renderShelf();
+  if(ok===1&&last){$('toast').hidden=true;openBook(last.id)}else if(ok)toast('Добавлено книг: '+ok);
+}
+
+/* ===================================================================
+   ПОЛКА
+   =================================================================== */
+let books=[];
+async function renderShelf(){
+  books=(await DB.all('books')).sort((a,b)=>(b.opened||b.added)-(a.opened||a.added));
+  const g=$('grid');g.innerHTML='';$('empty').hidden=!!books.length;
+  for(const b of books){
+    const el=document.createElement('div');el.className='bk';el.setAttribute('role','button');
+    const pct=b.n?Math.round(((b.pos&&b.pos.n)||0)/Math.max(1,b.n-1)*100):0;
+    const lab=b.kind==='text'?'':(b.done?' · распознано '+b.done+'/'+b.n:'');
+    el.innerHTML='<div class="cv">'+(b.cover?'<img loading="lazy" alt="" src="'+b.cover+'">':'<div class="gen">'+esc(b.title)+'</div>')+'</div>'+
+      '<div class="bar"><i style="width:'+(b.opened?Math.max(2,pct):0)+'%"></i></div><b>'+esc(b.title)+'</b><small>'+(b.author?esc(b.author)+'<br>':'')+(b.opened?pct+'%':'новая')+' · '+((LANGS[b.lang]||[])[0]||'язык ?')+lab+'</small>'+
+      '<button class="more" aria-label="Действия">⋯</button>';
+    el.onclick=e=>{if(e.target.closest('.more')){e.stopPropagation();bookMenu(b,true);return}openBook(b.id)};
+    g.appendChild(el);
+  }
+}
+
+/* ===================================================================
+   РАСПОЗНАВАНИЕ И ПЕРЕВОД (Gemini, Groq, Tesseract)
+   =================================================================== */
+const GEM_MODELS=['gemini-2.5-flash','gemini-flash-latest','gemini-2.5-flash-lite','gemini-flash-lite-latest','gemini-2.0-flash','gemini-2.0-flash-lite'];
+const modelOut={};let noThink=store.get('slovo.nothink',false);
+const blobB64=b=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{const r=String(fr.result);res(r.slice(r.indexOf(',')+1))};fr.onerror=()=>rej(fr.error);fr.readAsDataURL(b)});
+function parseJSON(t){t=String(t||'').replace(/<think>[\s\S]*?<\/think>/gi,'').replace(/^\s*```(?:json)?/i,'').replace(/```\s*$/,'').trim();
+  try{return JSON.parse(t)}catch(e){}const a=Math.min(...['{','['].map(c=>{const i=t.indexOf(c);return i<0?1e9:i})),b=Math.max(t.lastIndexOf('}'),t.lastIndexOf(']'));
+  if(a<b)try{return JSON.parse(t.slice(a,b+1))}catch(e){}throw Object.assign(new Error('Ответ не в формате JSON'),{code:'bad_answer'})}
+function httpErr(status,body){
+  let msg='';try{const j=JSON.parse(body);msg=(j.error&&(j.error.message||j.error.status))||j.message||''}catch(e){msg=String(body||'').slice(0,200)}
+  const low=msg.toLowerCase();let code='http_'+status;
+  if(status===429||/quota|rate limit|resource_exhausted/.test(low))code='rate_limited';
+  else if(status===401||status===403||/api key not valid|invalid api key|api_key_invalid|unauthenticated|permission/.test(low))code='bad_key';
+  else if(status===404||/not found|is not supported/.test(low))code='no_model';
+  else if(status>=500||/overloaded|unavailable|high demand/.test(low))code='busy';
+  return Object.assign(new Error(msg||'HTTP '+status),{code,perDay:/PerDay|per day/i.test(String(body||''))});
+}
+function fetchT(url,opt,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms||90000);
+  return fetch(url,Object.assign({},opt,{signal:c.signal})).catch(e=>{throw Object.assign(new Error(c.signal.aborted?'Долго нет ответа':'Нет связи'),{code:c.signal.aborted?'timeout':'net'})}).finally(()=>clearTimeout(t))}
+async function gemini(prompt,images){
+  const key=(K.gemini||'').trim();if(!key)throw Object.assign(new Error('Нет ключа Gemini'),{code:'no_key'});
+  const parts=[{text:prompt}];for(const im of images||[])parts.push({inline_data:{mime_type:im.type||'image/jpeg',data:await blobB64(im)}});
+  const now=Date.now();let list=GEM_MODELS.filter(m=>!(modelOut[m]>now));if(!list.length)throw Object.assign(new Error('Лимит Gemini'),{code:'rate_limited'});
+  const pref=store.get('slovo.gm','');if(pref&&list.includes(pref))list=[pref,...list.filter(m=>m!==pref)];
+  let last;
+  for(const m of list){
+    try{
+      const cfg={temperature:0.2,responseMimeType:'application/json'};if(/2\.5-flash$|flash-latest$/.test(m)&&!noThink)cfg.thinkingConfig={thinkingBudget:0};
+      const r=await fetchT('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:cfg})});
+      let txt=await r.text();
+      if(!r.ok){if(r.status===400&&/thinking/i.test(txt)&&!noThink){noThink=true;store.set('slovo.nothink',true);return gemini(prompt,images)}throw httpErr(r.status,txt)}
+      const j=JSON.parse(txt);const c=j.candidates&&j.candidates[0];txt=c&&c.content&&c.content.parts?c.content.parts.map(p=>p.text||'').join(''):'';
+      if(!txt){if(c&&/SAFETY|RECITATION|PROHIBITED/.test(c.finishReason||''))return {paras:[],blocked:c.finishReason};throw Object.assign(new Error('Пустой ответ'),{code:'bad_answer'})}
+      if(pref!==m)store.set('slovo.gm',m);
+      return parseJSON(txt);
+    }catch(e){last=e;
+      if(e.code==='rate_limited'){modelOut[m]=Date.now()+(e.perDay?3*3600e3:60e3);continue}
+      if(e.code==='no_model'||e.code==='busy'||e.code==='bad_answer'){if(e.code==='no_model')modelOut[m]=Date.now()+24*3600e3;continue}
+      throw e}
+  }
+  throw last;
+}
+async function groq(prompt){
+  const key=(K.groq||'').trim();if(!key)throw Object.assign(new Error('Нет ключа Groq'),{code:'no_key'});
+  let last;
+  for(const m of ['openai/gpt-oss-120b','llama-3.3-70b-versatile','openai/gpt-oss-20b']){
+    if(modelOut['g/'+m]>Date.now())continue;
+    try{const r=await fetchT('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model:m,temperature:0.2,messages:[{role:'user',content:prompt}]})});
+      const txt=await r.text();if(!r.ok)throw httpErr(r.status,txt);const j=JSON.parse(txt);return parseJSON(j.choices[0].message.content)}
+    catch(e){last=e;if(e.code==='rate_limited'||e.code==='no_model'||e.code==='busy'){modelOut['g/'+m]=Date.now()+60e3;continue}throw e}
+  }
+  throw last;
+}
+const OCR_PROMPT='Transcribe ALL text on this image exactly as written. The image can be a printed book page, a scan, a photo of a document or a screen, or handwriting (including cursive, old or hard-to-read handwriting).\n'+
+'- Keep the original language, spelling and punctuation. Do NOT translate, summarise, correct or modernise anything.\n'+
+'- Split the text into paragraphs as on the page, in natural reading order (for two-column pages: the whole left column first).\n'+
+'- Join the lines of one paragraph with spaces and rejoin words that are split with a hyphen at the end of a line.\n'+
+'- Mark headings and chapter titles with "h": true.\n'+
+'- Skip page numbers and running headers or footers repeated on every page.\n'+
+'- In handwriting, write a word you really cannot read as [?].\n'+
+'- "lang" is the ISO 639-1 code of the main language of the text (for example ru, en, es, fr, de).\n'+
+'Return only JSON: {"lang": "ru", "paras": [{"t": "paragraph text", "h": false}]}. If there is no text at all, return {"lang": "", "paras": []}.';
+
+/* распознавание прямо на телефоне — бесплатно и без лимитов, но хуже Gemini и не читает рукописи */
+const TV='5.1.1';let tessW=null,tessLang='',tessNoted=false;
+async function tessWorker(lang){
+  if(tessW&&tessLang===lang)return tessW;
+  if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@'+TV+'/dist/tesseract.min.js');
+  if(tessW){try{await tessW.terminate()}catch(e){}tessW=null}
+  tessW=await Tesseract.createWorker(lang.split('+'),1,{workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@'+TV+'/dist/worker.min.js',corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@'+TV,langPath:'https://tessdata.projectnaptha.com/4.0.0'});
+  tessLang=lang;return tessW;
+}
+async function tessOcr(blob,lang){
+  const L=lang&&LANGS[lang]?(LANGS[lang][2]+(lang==='en'?'':'+eng')):'rus+eng';
+  if(!tessNoted){tessNoted=true;toast('Распознаю на телефоне. В первый раз загружается модуль распознавания (около 15 МБ).',6000)}
+  const w=await tessWorker(L);const r=await w.recognize(blob,{},{text:true,blocks:true});const d=r&&r.data||{};
+  const paras=[];
+  for(const b of d.blocks||[])for(const p of b.paragraphs||[]){
+    if((p.confidence||0)<40)continue;
+    let t='';for(const l of p.lines||[]){const s=String(l.text||'').trim();if(!s)continue;if(!t)t=s;else if(/[-­]$/.test(t)&&/^\p{Ll}/u.test(s))t=t.replace(/[-­]$/,'')+s;else t+=' '+s}
+    t=clean(t);if(t&&!/^[\d\s\-–—.|_~]{1,7}$/.test(t)&&(t.match(/\p{L}/gu)||[]).length>=2)paras.push({t});
+  }
+  clearTimeout(tessIdle);tessIdle=setTimeout(()=>{if(tessW&&!busy.size){tessW.terminate().catch(()=>{});tessW=null;tessLang=''}},isIOS||S.lowMem?20000:120000);
+  return {lang:detectLang(paras.map(p=>p.t).join(' ')),paras,local:1};
+}
+let tessIdle=0;
+
+let gemNoted=0;
+async function ocrImage(blob,lang){
+  let res=null;
+  if(S.ocr!=='local'&&K.gemini){
+    try{res=await gemini(OCR_PROMPT,[blob])}
+    catch(e){
+      if(e.code==='bad_key'){toast('Ключ Gemini не подошёл — проверьте его в Настройках. Пока распознаю на телефоне.',7000)}
+      else if(e.code==='rate_limited'){if(Date.now()-gemNoted>600000){gemNoted=Date.now();toast('Gemini просит паузу (лимит). Пока распознаю на телефоне.',6000)}}
+      else if(e.code==='net'&&!navigator.onLine){}
+      else if(e.code!=='timeout'&&e.code!=='busy'&&e.code!=='bad_answer'&&e.code!=='no_model')throw e;
+    }
+  }
+  if(!res||!Array.isArray(res.paras))res=await tessOcr(blob,lang);
+  res.paras=(res.paras||[]).map(x=>typeof x==='string'?{t:clean(x)}:{t:clean(x&&x.t),h:x&&x.h?1:0}).filter(x=>x.t).map(x=>x.h?x:{t:x.t});
+  return res;
+}
+async function translateList(texts,from,to){
+  const prompt='Translate every item of this JSON array from '+(LEN[from]||'the source language')+' into '+(LEN[to]||to)+'. Translate completely and naturally, in clear modern language; keep names and keep the meaning of every sentence. '+
+    'Return only a JSON array of '+texts.length+' strings, in the same order, one translation per item.\n'+JSON.stringify(texts);
+  let r,err;
+  const order=K.gemini&&!GEM_MODELS.every(m=>modelOut[m]>Date.now())?['g','q']:['q','g'];
+  for(const o of order){try{r=o==='g'?await gemini(prompt):await groq(prompt);if(r&&!Array.isArray(r)){const v=Object.values(r).find(Array.isArray);r=v||null}if(Array.isArray(r))break}catch(e){err=e}}
+  if(!Array.isArray(r))throw err||new Error('Перевод не получился');
+  return texts.map((_,i)=>clean(r[i]||''));
+}
+
+/* ===================================================================
+   ЧТЕНИЕ
+   =================================================================== */
+let book=null,curN=0,curI=0,obs=null;
+const loaded=new Map();  // номер страницы → {paras, src}
+const busy=new Set(),failed=new Map(),want=new Set(),trBusy=new Set();
+const imgCache=new Map();
+function applyLook(){
+  const r=document.documentElement;r.dataset.theme=S.theme==='paper'?'':S.theme;
+  r.style.setProperty('--fs',S.fs+'px');r.style.setProperty('--lh',S.lh);r.style.setProperty('--face',S.face==='sans'?'var(--sans)':'var(--serif)');
+  document.querySelector('meta[name=theme-color]').content=S.theme==='dark'?'#15171B':'#7A3324';
+  $('col').classList.toggle('tronly',!!(book&&book.tr&&S.trOnly));
+}
+async function pageBlob(n,maxSide){
+  const k=book.id+':'+n+':'+maxSide;if(imgCache.has(k)){const v=imgCache.get(k);imgCache.delete(k);imgCache.set(k,v);return v}
+  let b;
+  if(book.kind==='pdf'){const doc=await openPdf(book.id);b=await renderPdfPage(doc,n,maxSide)}
+  else{const f=await DB.get('files',book.id);b=f.blobs[n];if(maxSide<2000)b=await shrinkImage(b,maxSide)}
+  imgCache.set(k,b);while(imgCache.size>MEM.cache()){const o=imgCache.keys().next().value;imgCache.delete(o)}
+  return b;
+}
+function estH(n){
+  const w=Math.min(720,innerWidth)-40,cpl=Math.max(20,w/(S.fs*0.5)),lh=S.fs*S.lh;
+  if(book.kind==='text'&&book.chars)return 60+Math.ceil(book.chars[n]/cpl)*lh+(book.chars[n]/400)*S.fs*0.7;
+  return 60+(book.scan?w/(book.ar||0.707):0)+(book.kind==='text'?0:Math.ceil(1600/cpl)*lh);
+}
+async function openBook(id){
+  const b=await DB.get('books',id);if(!b)return;
+  stopReading();book=b;loaded.clear();busy.clear();failed.clear();want.clear();trBusy.clear();
+  book.opened=Date.now();DB.put('books',book);store.set('slovo.open',id);
+  $('shelf').hidden=true;$('reader').hidden=false;$('rTitle').textContent=book.title;
+  updateChips();applyLook();
+  if(book.kind!=='text'&&!book.ar){try{
+    if(book.kind==='pdf'){const doc=await openPdf(book.id);const pg1=await doc.getPage(Math.min(2,book.n));const vp=pg1.getViewport({scale:1});book.ar=+(vp.width/vp.height).toFixed(4)}
+    else{const f=await DB.get('files',book.id);const bm=await createImageBitmap(f.blobs[0]);book.ar=+(bm.width/bm.height).toFixed(4);bm.close&&bm.close()}
+    DB.put('books',book)}catch(e){}}
+  const col=$('col');col.innerHTML='';
+  const frag=document.createDocumentFragment();
+  for(let n=0;n<book.n;n++){const d=document.createElement('div');d.className='pg';d.dataset.n=n;d.style.minHeight=Math.round(estH(n))+'px';frag.appendChild(d)}
+  col.appendChild(frag);
+  if(obs)obs.disconnect();
+  obs=new IntersectionObserver(es=>{for(const e of es){const n=+e.target.dataset.n;if(e.isIntersecting){want.add(n);showPage(n)}else want.delete(n)}},{root:$('pages'),rootMargin:'1400px 0px 1400px 0px'});
+  col.querySelectorAll('.pg').forEach(p=>obs.observe(p));
+  curN=Math.min(book.pos.n||0,book.n-1);curI=book.pos.i||0;curO=book.pos.o!=null?book.pos.o:8;
+  const target=col.children[curN];restoring=true;$('pages').scrollTop=target?target.offsetTop:0;
+  await showPage(curN);
+  jumpTo(curN,curI,curO);
+  // страницы выше догружаются и меняют высоту — место держит keepPlace; через секунду ещё раз выравниваем
+  setTimeout(()=>{if(book&&book.id===id){jumpTo(curN,curI,curO);restoring=false;updatePos()}},900);
+  updatePos();
+  history.pushState({r:1},'');
+}
+// место чтения — это абзац (или скан страницы, i = -1) у верхнего края экрана и сколько пикселей он уже прокручен
+function jumpTo(n,i,o){
+  const pg=$('col').children[n];if(!pg)return;const sc=$('pages');
+  const el=i<0?pg.querySelector('img.scan'):pg.querySelector('.p[data-i="'+i+'"]');
+  if(!el){sc.scrollTop=pg.offsetTop;return}
+  sc.scrollTop+=el.getBoundingClientRect().top-sc.getBoundingClientRect().top-(o!=null?o:8);
+}
+function topAnchor(){
+  const sc=$('pages'),R=sc.getBoundingClientRect();
+  for(let n=Math.max(0,curN-1);n<=Math.min(book.n-1,curN+2);n++){const pg=$('col').children[n];if(!pg)continue;
+    const pr=pg.getBoundingClientRect();if(pr.bottom<=R.top+2)continue;
+    for(const el of pg.querySelectorAll('img.scan,.p')){const r=el.getBoundingClientRect();if(r.height&&r.bottom>R.top+2)return {el,n,i:el.classList.contains('p')?+el.dataset.i:-1,o:Math.round(r.top-R.top)}}
+    if(pr.top<R.bottom)return {el:pg,n,i:0,o:Math.round(pr.top-R.top)}}
+  return null;
+}
+// когда текст над экраном меняет высоту, экран не должен прыгать
+function keepPlace(fn){
+  const sc=$('pages');let a=null;
+  if(book&&!$('reader').hidden){const t=topAnchor();a=t&&t.el}
+  const t0=a?a.getBoundingClientRect().top:0;
+  fn();
+  if(a&&a.isConnected){const d=a.getBoundingClientRect().top-t0;if(Math.abs(d)>1)sc.scrollTop+=d}
+}
+const getting=new Map(),forceOcr=new Set();
+function getPage(n){
+  if(loaded.has(n))return Promise.resolve(loaded.get(n));
+  const k=book.id+':'+n;if(getting.has(k))return getting.get(k);
+  const p=getPage_(n).finally(()=>getting.delete(k));getting.set(k,p);return p;
+}
+async function getPage_(n){
+  let pg=await DB.get('pages',pkey(book.id,n));
+  if(!pg&&book.kind==='pdf'&&!(book.ocr!=null?book.ocr:book.scan)&&!forceOcr.has(n)){
+    try{const doc=await openPdf(book.id);const paras=await pdfPageText(doc,n);if(paras){pg={paras,src:'text'};DB.put('pages',pg,pkey(book.id,n))}}catch(e){console.warn(e)}
+  }
+  if(pg){loaded.set(n,pg);if(book.tr&&book.lang!==S.target){const t=await DB.get('trans',tkey(book.id,n,S.target));if(t)pg.tr=t}}
+  return pg||null;
+}
+const shown=new Set();
+async function showPage(n){
+  if(!book)return;const bk=book;
+  const el=$('col').children[n];if(!el||el.dataset.state==='full')return;
+  if(!el.dataset.state){el.dataset.state='wait';el.innerHTML=headHtml(n)+(bk.scan?scanTag():'')+'<div class="body"><div class="state"><span class="spin"></span>Открываю…</div></div>'}
+  if(bk.scan)fillScan(n,el);
+  const pg=await getPage(n);if(bk!==book)return;
+  if(pg){renderBody(n,pg);maybeTranslate(n)}
+  else{ocrPump();setState(n)}
+  shown.add(n);trimFar();scanWindow();
+}
+function scanTag(){return '<img class="scan" alt="" style="aspect-ratio:'+(book.ar||0.707)+'">'}
+function headHtml(n){
+  const re=book.kind!=='text'?'<button data-act="reocr" title="Распознать заново">↻</button>':'';
+  const sc=book.kind!=='text'?'<button data-act="scan">'+(book.scan?'скрыть скан':'скан')+'</button>':'';
+  return '<div class="pg-h"><span>стр. '+(n+1)+'</span>'+sc+re+'</div>';
+}
+// картинка скана держится только у страниц рядом с экраном; дальние освобождают память, оставляя место под себя
+function scanNear(n){return Math.abs(n-curN)<=MEM.scanAround()||(play.on&&Math.abs(n-play.n)<=1)}
+async function fillScan(n,el){
+  const img=el.querySelector('img.scan');if(!img||img.getAttribute('src')||img.dataset.busy||!scanNear(n))return;
+  img.dataset.busy=1;
+  try{const b=await pageBlob(n,MEM.scanPx());if(!img.isConnected||!scanNear(n))return;const u=URL.createObjectURL(b);
+    img.onload=()=>{URL.revokeObjectURL(u);const ar=img.naturalWidth/img.naturalHeight;keepPlace(()=>{img.style.height='';if(ar&&Math.abs(ar-(book.ar||0.707))>0.01)img.style.aspectRatio=ar})};keepPlace(()=>{img.src=u})}catch(e){console.warn(e)}
+  finally{delete img.dataset.busy}
+}
+let scanT=0;
+function scanWindow(){clearTimeout(scanT);scanT=setTimeout(()=>{if(!book||!book.scan)return;
+  for(const img of $('col').querySelectorAll('img.scan')){const pg=img.closest('.pg');const n=+pg.dataset.n;
+    if(scanNear(n)){if(!img.getAttribute('src'))fillScan(n,pg)}
+    else if(img.getAttribute('src')){img.removeAttribute('src')}}},250)}
+function setState(n){
+  const el=$('col').children[n];if(!el)return;const body=el.querySelector('.body');if(!body||el.dataset.state==='full')return;
+  let h;
+  if(failed.has(n))h='<div class="state">Не получилось распознать страницу: '+esc(failed.get(n))+'<br><button class="btn small ghost" data-act="retry">Ещё раз</button></div>';
+  else if(busy.has(n))h='<div class="state"><span class="spin"></span>Распознаю страницу '+(n+1)+(K.gemini&&S.ocr!=='local'?'':' на телефоне')+'…</div>';
+  else h='<div class="state"><span class="spin"></span>Страница '+(n+1)+' в очереди на распознавание</div>';
+  keepPlace(()=>{body.innerHTML=h});
+}
+function paraHtml(p,i,tr){
+  const t=tr&&tr[i]!=null?tr[i]:null;
+  return '<p class="p'+(p.h?' h':'')+'" data-i="'+i+'"><span class="o">'+esc(p.t)+'</span>'+(t?'<span class="tr">'+esc(t)+'</span>':'')+'</p>';
+}
+function renderBody(n,pg){
+  const el=$('col').children[n];if(!el)return;
+  if(!el.querySelector('.body'))el.innerHTML=headHtml(n)+(book.scan?scanTag():'')+'<div class="body"></div>';
+  const body=el.querySelector('.body');
+  const html=pg.paras.length?pg.paras.map((p,i)=>paraHtml(p,i,book.tr?pg.tr:null)).join(''):'<div class="state">На этой странице нет текста'+(pg.blocked?' (Gemini отказался её читать)':'')+'.</div>';
+  keepPlace(()=>{body.innerHTML=html;el.dataset.state='full';el.style.minHeight=''});
+  if(book.scan)fillScan(n,el);
+  if(play.on&&play.n===n){const s=el.querySelector('.p[data-i="'+play.i+'"]');if(s)s.classList.add('speaking')}
+}
+// страницы далеко от экрана убираются из памяти, чтобы толстая книга не тормозила
+function trimFar(){
+  const keep=MEM.keepPages();
+  for(const n of [...shown]){if(Math.abs(n-curN)<=keep||(play.on&&Math.abs(n-play.n)<=keep))continue;
+    const el=$('col').children[n];if(!el)continue;const h=el.offsetHeight;
+    keepPlace(()=>{el.innerHTML='';el.dataset.state='';el.style.minHeight=h+'px'});shown.delete(n);loaded.delete(n)}
+}
+/* очередь распознавания: сначала страница на экране, потом соседние */
+let ocrAll=null;
+function ocrPump(){
+  if(!book||book.kind==='text')return;
+  const max=isIOS?1:2;
+  while(busy.size<max){
+    const cand=[];const center=play.on?play.n:curN;
+    for(const n of want)if(!loaded.has(n)&&!busy.has(n)&&!failed.has(n))cand.push(n);
+    const ahead=play.on?4:2;for(let k=1;k<=ahead;k++){const n=center+k;if(n<book.n&&!loaded.has(n)&&!busy.has(n)&&!failed.has(n)&&!cand.includes(n))cand.push(n)}
+    if(ocrAll)for(let n=0;n<book.n&&cand.length<3;n++)if(!ocrAll.done.has(n)&&!busy.has(n)&&!failed.has(n)&&!loaded.has(n))cand.push(n);
+    if(!cand.length)return;
+    cand.sort((a,b)=>Math.abs(a-center)+(a<center?0.5:0)-(Math.abs(b-center)+(b<center?0.5:0)));
+    runOcr(cand[0]);
+  }
+}
+async function runOcr(n){
+  const bk=book;busy.add(n);setState(n);
+  try{
+    const have=await DB.get('pages',pkey(bk.id,n));
+    let pg=have;
+    if(!pg){
+      const blob=await pageBlob(n,1600);
+      const res=await ocrImage(blob,bk.lang);
+      pg={paras:res.paras,src:res.local?'phone':'gemini'};if(res.blocked)pg.blocked=1;
+      await DB.put('pages',pg,pkey(bk.id,n));
+      bk.done=(bk.done||0)+1;
+      if((!bk.lang||!LANGS[bk.lang])&&pg.paras.length){bk.lang=LANGS[res.lang]?res.lang:detectLang(pg.paras.map(p=>p.t).join(' '));updateChips()}
+      DB.put('books',bk);
+    }
+    if(ocrAll&&ocrAll.id===bk.id)ocrAll.done.add(n);
+    if(bk!==book)return;
+    loaded.set(n,pg);if(bk.tr&&bk.lang!==S.target){const t=await DB.get('trans',tkey(bk.id,n,S.target));if(t)pg.tr=t}
+    if($('col').children[n].dataset.state)renderBody(n,pg);
+    maybeTranslate(n);wake();
+  }catch(e){console.error(e);failed.set(n,e.message||'ошибка');if(bk===book)setState(n);wake()}
+  finally{busy.delete(n);if(bk===book){ocrPump();updateOcrAll()}}
+}
+/* перевод страниц, которые видно */
+async function maybeTranslate(n){
+  if(!book||!book.tr||book.lang===S.target)return;const pg=loaded.get(n);if(!pg||!pg.paras.length||pg.tr||trBusy.has(n))return;
+  if(!K.gemini&&!K.groq){if(!maybeTranslate.noted){maybeTranslate.noted=1;toast('Чтобы переводить дальше, нужен ключ Gemini — добавьте его в Настройках ⚙.',6000)}return}
+  const bk=book;trBusy.add(n);
+  try{
+    const texts=pg.paras.map(p=>p.t);let out=[];
+    for(let k=0;k<texts.length;k+=40)out=out.concat(await translateList(texts.slice(k,k+40),bk.lang,S.target));
+    await DB.put('trans',out,tkey(bk.id,n,S.target));pg.tr=out;
+    if(bk===book&&$('col').children[n].dataset.state==='full')renderBody(n,pg);wake();
+  }catch(e){console.warn(e);if(e.code==='bad_key')toast('Ключ для перевода не подошёл. Проверьте его в Настройках.',6000);else if(e.code==='rate_limited')toast('Переводчик просит паузу (лимит). Продолжу чуть позже.',5000);
+    setTimeout(()=>{trBusy.delete(n);if(book===bk&&want.has(n))maybeTranslate(n)},e.code==='rate_limited'?60000:8000);return}
+  trBusy.delete(n);
+}
+/* где я сейчас */
+let posT=0,scrollLock=0,curO=8,restoring=false;
+function savePosNow(){if(!book||restoring)return;book.pos=play.on?{n:play.n,i:play.i,o:40}:{n:curN,i:curI,o:curO};DB.put('books',book)}
+function updatePos(){
+  const sc=$('pages'),r=sc.getBoundingClientRect();
+  let a=document.elementFromPoint(r.left+r.width/2,r.top+30);
+  const pg=a&&a.closest('.pg');if(pg)curN=+pg.dataset.n;
+  const t=topAnchor();if(t){curN=t.n;curI=t.i;curO=t.o}
+  const pct=book.n>1?curN/(book.n-1):1;
+  $('progBar').style.width=(pct*100).toFixed(1)+'%';
+  $('posTxt').innerHTML='<b>'+(curN+1)+' / '+book.n+'</b>'+Math.round(pct*100)+'%';
+  clearTimeout(posT);posT=setTimeout(savePosNow,600);
+  scanWindow();
+}
+$('pages').addEventListener('scroll',()=>{if(!book)return;scrollLock=Date.now();requestAnimationFrame(updatePos);hidePop()},{passive:true});
+setInterval(()=>{if(book&&!$('reader').hidden){trimFar();ocrPump()}},4000);
+
+function updateChips(){
+  if(!book)return;const L=book.lang&&LANGS[book.lang]?book.lang.toUpperCase():'?';
+  $('langChip').textContent=L;
+  const can=book.lang&&book.lang!==S.target;$('trChip').hidden=!can;$('trChip').classList.toggle('on',!!book.tr);
+  $('trChip').textContent=book.tr?'Перевод ✓':'Перевод';
+  updateVoiceTxt();
+}
+
+/* ===================================================================
+   ЧТЕНИЕ ВСЛУХ
+   =================================================================== */
+const tts=window.speechSynthesis||null;
+const play={on:false,tok:0,n:0,i:0};
+let voicesList=[];
+function loadVoices(){if(tts)voicesList=tts.getVoices()}
+if(tts){loadVoices();tts.onvoiceschanged=loadVoices}
+const vq=v=>(/premium|enhanced|улучш|natural|neural|siri/i.test(v.name)?3:0)+(v.localService?1:0)+(/google/i.test(v.name)?1:0);
+function voicesFor(lang){const tag=(LANGS[lang]?LANGS[lang][1]:lang).toLowerCase();let a=voicesList.filter(v=>v.lang.replace('_','-').toLowerCase()===tag);if(!a.length)a=voicesList.filter(v=>v.lang.toLowerCase().startsWith(lang));return a}
+function voiceFor(lang){const a=voicesFor(lang);if(!a.length)return null;const pick=S.voices[lang];if(pick){const v=a.find(x=>x.voiceURI===pick);if(v)return v}return a.slice().sort((x,y)=>vq(y)-vq(x))[0]}
+function chunks(t){
+  const out=[];const sents=t.match(/[^.!?…;:]+[.!?…;:»"”)]*\s*|.+$/g)||[t];let cur='';
+  for(const s of sents){if((cur+s).length>220&&cur){out.push(cur);cur=''}
+    if(s.length>260){const ws=s.split(/\s+/);for(const w of ws){if((cur+' '+w).length>220&&cur){out.push(cur);cur=''}cur=cur?cur+' '+w:w}}else cur+=s}
+  if(cur.trim())out.push(cur);return out.map(x=>x.trim()).filter(Boolean);
+}
+function speakOne(text,lang,tok){return new Promise(res=>{
+  if(tok!==play.tok)return res();
+  const u=new SpeechSynthesisUtterance(text);u.lang=LANGS[lang]?LANGS[lang][1]:lang;const v=voiceFor(lang);if(v)u.voice=v;u.rate=S.rate;
+  let done=false;const fin=()=>{if(!done){done=true;clearInterval(keep);clearTimeout(guard);res()}};u.onend=fin;u.onerror=fin;
+  // Chrome обрывает длинную речь через ~15 с — подталкиваем
+  const keep=setInterval(()=>{if(tok!==play.tok)fin();else if(!isIOS&&tts.speaking&&!tts.paused){tts.pause();tts.resume()}},10000);
+  const guard=setTimeout(fin,Math.max(15000,text.length*250/S.rate));
+  tts.speak(u);
+})}
+async function speakText(text,lang,tok){for(const c of chunks(text)){if(tok!==play.tok)return;await speakOne(c,lang,tok)}}
+let wakers=new Set();
+function wake(){for(const w of [...wakers])w()}
+function waitUntil(cond,tok,ms){return new Promise(res=>{const t0=Date.now();let iv=0;const chk=()=>{if(cond()||tok!==play.tok||Date.now()-t0>ms){wakers.delete(chk);clearInterval(iv);res();return true}return false};if(chk())return;wakers.add(chk);iv=setInterval(chk,800)})}
+function setSpeaking(n,i){
+  document.querySelectorAll('.p.speaking').forEach(e=>e.classList.remove('speaking'));
+  const pg=$('col').children[n];const el=pg&&pg.querySelector('.p[data-i="'+i+'"]');
+  if(el){el.classList.add('speaking');
+    if(Date.now()-scrollLock>5000){const sc=$('pages'),r=el.getBoundingClientRect(),R=sc.getBoundingClientRect();if(r.top<R.top+10||r.bottom>R.bottom-20)sc.scrollTop+=r.top-R.top-R.height*0.25}}
+}
+async function playFrom(n,i){
+  if(!book)return;
+  if(S.engine==='gemini'&&K.gemini&&!G.off)return gPlayFrom(n,i);
+  if(!tts){toast('В этом браузере нет озвучки текста.');return}
+  gStop();tts.cancel();const tok=++play.tok;play.on=true;play.paused=false;play.n=n;play.i=i||0;play.book=book.id;updatePlayBtn();bgStart();
+  const bk=book;
+  while(play.on&&tok===play.tok&&bk===book&&play.n<bk.n){
+    const n=play.n;want.add(n);showPage(n);ocrPump();
+    await waitUntil(()=>loaded.has(n)||failed.has(n),tok,20*60000);
+    if(tok!==play.tok)return;
+    const pg=loaded.get(n);
+    if(!pg){play.n++;play.i=0;continue}
+    const needTr=bk.tr&&bk.lang!==S.target&&S.voice!=='o';
+    for(let i=play.i;i<pg.paras.length;i++){
+      if(tok!==play.tok)return;play.i=i;setSpeaking(n,i);bk.pos={n,i};DB.put('books',bk);
+      const p=pg.paras[i];
+      if(needTr&&!pg.tr){maybeTranslate(n);await waitUntil(()=>!!pg.tr,tok,90000);if(tok!==play.tok)return}
+      if(S.voice!=='t'||!needTr)await speakText(p.t,bk.lang||'ru',tok);
+      if(needTr&&pg.tr&&pg.tr[i]){if(tok!==play.tok)return;await speakText(pg.tr[i],S.target,tok)}
+    }
+    if(tok!==play.tok)return;play.n=n+1;play.i=0;
+  }
+  if(tok===play.tok)stopReading();
+}
+function stopReading(){if(play.on)play.stopAt=Date.now();play.on=false;play.paused=false;play.tok++;gStop();try{tts&&tts.cancel()}catch(e){}document.querySelectorAll('.p.speaking').forEach(e=>e.classList.remove('speaking'));updatePlayBtn();bgStop()}
+function updatePlayBtn(){$('playIco').innerHTML=play.on&&!play.paused?'<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>':'<path d="M8 5v14l11-7z"/>';try{navigator.mediaSession.playbackState=play.on&&!play.paused?'playing':'paused'}catch(e){}}
+function updateVoiceTxt(){
+  if(!book)return;const tr=book.tr&&book.lang!==S.target;
+  const m=!tr?'оригинал':S.voice==='t'?'перевод':S.voice==='b'?'оригинал + перевод':'оригинал';
+  $('voiceTxt').innerHTML='<b>'+S.rate.toFixed(1).replace('.0','')+'×'+(S.engine==='gemini'&&K.gemini&&!G.off?' · 🌙':'')+'</b>'+m;
+}
+function step(d){
+  if(play.on){const pg=loaded.get(play.n);let n=play.n,i=play.i+d;
+    if(pg&&i>=pg.paras.length){n++;i=0}else if(i<0){n=Math.max(0,n-1);const q=loaded.get(n);i=q?Math.max(0,q.paras.length-1):0}
+    playFrom(n,i);return}
+  const pg=$('col').children[curN];const ps=pg?[...pg.querySelectorAll('.p')]:[];
+  let target=ps.find(p=>+p.dataset.i===curI+d);
+  if(!target){const nx=$('col').children[curN+d];if(nx){const q=[...nx.querySelectorAll('.p')];target=d>0?q[0]:q[q.length-1];if(!target){$('pages').scrollTop=nx.offsetTop;return}}}
+  if(target){const sc=$('pages');sc.scrollTop+=target.getBoundingClientRect().top-sc.getBoundingClientRect().top-8}
+}
+/* чтение с выключенным экраном и кнопки на экране блокировки / в наушниках */
+let bgAudio=null,wakeL=null;
+function silentWav(){const sr=8000,n=sr*2,b=new ArrayBuffer(44+n*2),v=new DataView(b);const w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function bgStart(gem){
+  if(gem){}else try{if(!bgAudio){bgAudio=new Audio(silentWav());bgAudio.loop=true;bgAudio.volume=0.01;bgAudio.setAttribute('playsinline','')}const p=bgAudio.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}
+  if(!gem&&'wakeLock' in navigator&&!wakeL)navigator.wakeLock.request('screen').then(w=>{wakeL=w;w.addEventListener('release',()=>wakeL=null)}).catch(()=>{});
+  try{if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:book?book.title:'Слово',artist:book&&book.author||'Читалка Слово',artwork:book&&book.cover?[{src:book.cover,sizes:'180x270',type:'image/jpeg'}]:[]});
+    const ms=navigator.mediaSession,set=(a,f)=>{try{ms.setActionHandler(a,f)}catch(e){}};
+    set('play',()=>{if(play.on&&play.paused)gResume();else if(!play.on&&book)playFrom(play.n,play.i)});
+    set('pause',()=>{if(play.on&&G.cur&&!play.paused)gPause();else if(play.on&&!G.cur)stopReading();else if(play.on&&play.paused)gResume();else if(book)playFrom(play.n,play.i)});
+    set('stop',stopReading);set('nexttrack',()=>step(1));set('previoustrack',()=>step(-1))}}catch(e){}
+}
+function bgStop(){try{bgAudio&&bgAudio.pause()}catch(e){}try{wakeL&&wakeL.release()}catch(e){}wakeL=null}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible'||!play.on||G.cur||G.busy)return;
+  if(!wakeL&&'wakeLock' in navigator)navigator.wakeLock.request('screen').then(w=>wakeL=w).catch(()=>{});
+  // голос телефона система могла остановить, пока экран был выключен — продолжаем с того же абзаца
+  setTimeout(()=>{if(play.on&&!G.cur&&tts&&!tts.speaking&&!tts.pending)playFrom(play.n,play.i)},600);
+});
+
+/* ---------- голос Gemini: настоящий аудиофайл, поэтому звучит и с выключенным экраном ----------
+   Текст озвучивается кусками по несколько минут (бесплатных запросов в день немного), следующий кусок
+   готовится, пока звучит текущий. Пока кусок готовится, играет тишина — так iPhone не «усыпляет» читалку. */
+const TTS_MODELS=['gemini-2.5-flash-preview-tts','gemini-2.5-flash-tts','gemini-3.1-flash-tts-preview','gemini-2.5-flash-lite-preview-tts','gemini-2.5-pro-preview-tts'];
+const GVOICES=[['Kore','женский, ровный'],['Aoede','женский, мягкий'],['Charon','мужской, низкий'],['Orus','мужской, ровный']];
+const G={aud:null,cur:null,next:null,off:false,busy:false,silent:null,
+  el(){if(!this.aud){const a=new Audio();a.setAttribute('playsinline','');a.preload='auto';this.aud=a;
+      a.addEventListener('timeupdate',gTick);a.addEventListener('ended',()=>{if(this.onEnd)this.onEnd()});
+      a.addEventListener('error',()=>{if(this.cur&&this.onEnd){console.warn('audio error');this.onEnd()}})}return this.aud},
+  unlock(){if(S.engine!=='gemini')return;const a=this.el();if(!a.src){a.src=silentUrl();a.loop=true;const p=a.play();if(p&&p.catch)p.catch(()=>{})}}
+};
+let silentU=null;function silentUrl(){if(!silentU)silentU=silentWav();return silentU}
+function gSilence(){const a=G.el();if(a.loop&&a.src===silentUrl()&&!a.paused)return;a.loop=true;a.src=silentUrl();a.playbackRate=1;const p=a.play();if(p&&p.catch)p.catch(()=>{})}
+function gStop(){G.onEnd=null;if(G.cur){URL.revokeObjectURL(G.cur.url);G.cur=null}if(G.next){G.next.then(c=>c&&URL.revokeObjectURL(c.url)).catch(()=>{});G.next=null}
+  if(G.aud){try{G.aud.pause();G.aud.loop=false}catch(e){}}G.busy=false}
+function gPause(){if(G.aud)G.aud.pause();play.paused=true;updatePlayBtn();savePosNow()}
+function gResume(){if(!G.cur){play.paused=false;playFrom(play.n,play.i);return}const a=G.el();a.playbackRate=S.rate;const p=a.play();if(p&&p.catch)p.catch(()=>{});play.paused=false;updatePlayBtn()}
+function pcmToWav(b64,rate){
+  const raw=atob(b64),n=raw.length,buf=new ArrayBuffer(44+n),v=new DataView(buf),u=new Uint8Array(buf,44);
+  for(let i=0;i<n;i++)u[i]=raw.charCodeAt(i);
+  const w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n,true);
+  return {blob:new Blob([buf],{type:'audio/wav'}),dur:n/2/rate};
+}
+async function geminiTts(text){
+  const key=(K.gemini||'').trim();const now=Date.now();let last;
+  for(const m of TTS_MODELS){
+    if(modelOut['tts/'+m]>now)continue;
+    try{
+      const r=await fetchT('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({contents:[{role:'user',parts:[{text}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:S.gvoice||'Kore'}}}}})},240000);
+      const txt=await r.text();if(!r.ok)throw httpErr(r.status,txt);
+      const j=JSON.parse(txt);const part=(((j.candidates||[])[0]||{}).content||{}).parts||[];const d=part.find(p=>p.inlineData||p.inline_data);
+      const id=d&&(d.inlineData||d.inline_data);if(!id||!id.data)throw Object.assign(new Error('Пустой ответ'),{code:'bad_answer'});
+      const rate=+((String(id.mimeType||id.mime_type||'').match(/rate=(\d+)/)||[])[1]||24000);
+      return pcmToWav(id.data,rate);
+    }catch(e){last=e;
+      if(e.code==='no_model'){modelOut['tts/'+m]=now+24*3600e3;continue}
+      if(e.code==='rate_limited'){modelOut['tts/'+m]=now+(e.perDay||/day/i.test(e.message)?6*3600e3:70e3);continue}
+      if(e.code==='busy'||e.code==='bad_answer')continue;
+      throw e}
+  }
+  throw last||Object.assign(new Error('Голос Gemini недоступен'),{code:'rate_limited'});
+}
+// собрать кусок текста от абзаца (n,i) примерно на max знаков
+async function gCollect(n,i,max,tok){
+  const items=[];let len=0;const bk=book;
+  while(n<bk.n&&len<max){
+    want.add(n);showPage(n);ocrPump();
+    await waitUntil(()=>loaded.has(n)||failed.has(n),tok,20*60000);if(tok!==play.tok)return null;
+    const pg=loaded.get(n);if(!pg){n++;i=0;continue}
+    const needTr=bk.tr&&bk.lang!==S.target&&S.voice!=='o';
+    if(needTr&&!pg.tr){maybeTranslate(n);await waitUntil(()=>!!pg.tr,tok,120000);if(tok!==play.tok)return null}
+    for(;i<pg.paras.length;i++){
+      const p=pg.paras[i],tr=needTr&&pg.tr?pg.tr[i]:'';
+      const t=S.voice==='t'&&tr?tr:S.voice==='b'&&tr?p.t+'\n'+tr:p.t;
+      items.push({n,i,a:len,b:len+t.length,t});len+=t.length+2;
+      if(len>=max&&i<pg.paras.length-1&&items.length>1){i++;return {items,len,nn:n,ni:i}}
+    }
+    n++;i=0;
+  }
+  return items.length?{items,len,nn:n,ni:i}:null;
+}
+async function gMake(n,i,max,tok){
+  const c=await gCollect(n,i,max,tok);if(!c)return null;
+  const text=c.items.map(x=>x.t).join('\n\n');
+  const w=await geminiTts(text);
+  c.url=URL.createObjectURL(w.blob);c.dur=w.dur;return c;
+}
+function gTick(){
+  const c=G.cur,a=G.aud;if(!c||!a||a.loop||!a.duration)return;
+  const pos=a.currentTime/a.duration*c.len;let it=c.items[0];
+  for(const x of c.items)if(x.a<=pos)it=x;else break;
+  if(it.n!==play.n||it.i!==play.i){play.n=it.n;play.i=it.i;setSpeaking(it.n,it.i);savePosNow()}
+}
+async function gPlayFrom(n,i){
+  try{tts&&tts.cancel()}catch(e){}gStop();
+  const tok=++play.tok;play.on=true;play.paused=false;play.n=n;play.i=i||0;play.book=book.id;updatePlayBtn();bgStart(true);
+  setSpeaking(n,play.i);gSilence();G.busy=true;
+  const slow=setTimeout(()=>{if(tok===play.tok&&!G.cur)toast('Готовлю голос Gemini… первый раз это до полуминуты',5000)},2500);
+  let ch;
+  try{ch=await gMake(n,play.i,900,tok)}catch(e){clearTimeout(slow);if(tok===play.tok)gFail(e,n,play.i);return}
+  clearTimeout(slow);
+  while(ch&&tok===play.tok){
+    G.cur=ch;G.busy=false;
+    // следующий кусок готовится сразу, пока звучит этот
+    G.next=gMake(ch.nn,ch.ni,3500,tok).catch(e=>{G.nextErr=e;return null});
+    const a=G.el();a.loop=false;a.src=ch.url;a.playbackRate=S.rate;try{a.preservesPitch=true}catch(e){}
+    if(!play.paused){const p=a.play();if(p&&p.catch)p.catch(()=>{})}
+    await new Promise(res=>{G.onEnd=res;const chk=setInterval(()=>{if(tok!==play.tok){clearInterval(chk);res()}},1000);const o=res;G.onEnd=()=>{clearInterval(chk);o()}});
+    if(tok!==play.tok)return;
+    URL.revokeObjectURL(ch.url);G.cur=null;
+    const nx=G.next;G.next=null;
+    if(!nx)break;
+    gSilence();G.busy=true;
+    ch=await nx;
+    if(!ch&&G.nextErr){const e=G.nextErr;G.nextErr=null;if(tok===play.tok){const last=play;gFail(e,last.n,last.i+1)}return}
+  }
+  if(tok===play.tok){stopReading();toast('Книга дочитана')}
+}
+function gFail(e,n,i){
+  console.warn('gemini tts',e);gStop();
+  const why=e.code==='rate_limited'?'бесплатный лимит голоса Gemini на сегодня закончился':e.code==='bad_key'?'ключ Gemini не подошёл':e.code==='net'||e.code==='timeout'?'нет связи с Gemini':'голос Gemini сейчас недоступен ('+(e.message||'ошибка').slice(0,60)+')';
+  G.off=true;setTimeout(()=>{G.off=false;updateVoiceTxt()},e.code==='rate_limited'?3*3600e3:10*60000);updateVoiceTxt();
+  if(tts){toast('Не получилось: '+why+'. Читаю голосом телефона — при нём экран не гаснет.',8000);play.on=false;playFrom(n,Math.max(0,i))}
+  else{stopReading();toast('Не получилось: '+why+'.',7000)}
+}
+
+/* ===================================================================
+   ЛИСТЫ, МЕНЮ, НАСТРОЙКИ
+   =================================================================== */
+function openSheet(html,onMount){$('sheet').innerHTML='<div class="grab"></div>'+html;$('sheet').hidden=false;$('veil').hidden=false;$('sheet').scrollTop=0;if(onMount)onMount($('sheet'))}
+function closeSheet(){$('sheet').hidden=true;$('veil').hidden=true}
+$('veil').onclick=closeSheet;
+const IC={
+  dl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+  scan:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 9h10M7 12h10M7 15h6"/></svg>',
+  lang:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+  edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  add:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>',
+  del:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+  go:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
+};
+function langOptions(sel,withAuto){return (withAuto?'<option value="">определить само</option>':'')+Object.keys(LANGS).map(k=>'<option value="'+k+'"'+(k===sel?' selected':'')+'>'+LNAME_RU[k][0].toUpperCase()+LNAME_RU[k].slice(1)+(k==='ru'?'':' ('+LANGS[k][0]+')')+'</option>').join('')}
+function bookMenu(b,fromShelf){
+  const scanBook=b.kind!=='text';
+  openSheet('<h2>'+esc(b.title)+'</h2><div class="menu">'+
+    (scanBook?'<button data-m="all">'+IC.scan+'<span>Распознать всю книгу<small>'+(b.done||0)+' из '+b.n+' страниц уже распознано</small></span></button>':'')+
+    '<button data-m="dl">'+IC.dl+'<span>Скачать книгу<small>файл откроется в любой читалке, а в «Слове» — со всем распознанным</small></span></button>'+
+    (b.kind==='img'?'<button data-m="addimg">'+IC.add+'<span>Добавить фото страниц</span></button>':'')+
+    '<button data-m="go">'+IC.go+'<span>Страницы, оглавление, поиск, закладки</span></button>'+
+    '<button data-m="lang">'+IC.lang+'<span>Язык книги: '+(LANGS[b.lang]?LANGS[b.lang][0]:'не определён')+'<small>для правильного голоса и перевода</small></span></button>'+
+    '<button data-m="ren">'+IC.edit+'<span>Переименовать</span></button>'+
+    '<button data-m="del" class="danger">'+IC.del+'<span>Удалить с полки</span></button></div>',s=>{
+    s.onclick=async e=>{const m=e.target.closest('[data-m]');if(!m)return;const a=m.dataset.m;
+      if(a==='del'){if(!confirm('Удалить «'+b.title+'» с полки? Распознанный текст тоже удалится.'))return;closeSheet();if(book&&book.id===b.id)closeBook();await deleteBook(b.id);renderShelf();toast('Книга удалена')}
+      else if(a==='ren'){const t=prompt('Название книги',b.title);if(t&&t.trim()){b.title=t.trim();await DB.put('books',b);if(book&&book.id===b.id){book.title=b.title;$('rTitle').textContent=b.title}renderShelf();closeSheet()}}
+      else if(a==='lang'){langSheet(b)}
+      else if(a==='go'){if(!book||book.id!==b.id)await openBook(b.id);navSheet('toc')}
+      else if(a==='all'){closeSheet();if(!book||book.id!==b.id)await openBook(b.id);startOcrAll()}
+      else if(a==='dl'){exportSheet(b)}
+      else if(a==='addimg'){closeSheet();addImgTarget=b;$('fPhoto').click()}
+    }});
+}
+function langSheet(b){
+  openSheet('<h2>Язык книги</h2><p class="note">Обычно определяется сам. Если голос читает не тем языком — выберите здесь.</p><select class="inp" id="lsel">'+langOptions(b.lang)+'</select><div class="row" style="margin-top:14px"><button class="btn" id="lok">Готово</button></div>',s=>{
+    s.querySelector('#lok').onclick=async()=>{b.lang=s.querySelector('#lsel').value;await DB.put('books',b);if(book&&book.id===b.id){book.lang=b.lang;updateChips();if(book.tr)reTranslateVisible()}closeSheet();renderShelf()}});
+}
+async function deleteBook(id){pdfDocs.delete(id);await DB.del('books',id);await DB.del('files',id);await DB.delPrefix('pages',id+':');await DB.delPrefix('trans',id+':')}
+let addImgTarget=null;
+
+function lookSheet(){
+  const seg=(k,opts)=>'<div class="seg" data-k="'+k+'">'+opts.map(o=>'<button data-v="'+o[0]+'"'+(String(S[k])===String(o[0])?' class="on"':'')+'>'+o[1]+'</button>').join('')+'</div>';
+  const trOn=book&&book.tr&&book.lang!==S.target;
+  openSheet('<h2>Вид и голос</h2>'+
+    '<div class="row"><span class="lbl">Размер текста</span><div class="seg"><button id="fsm">A−</button><button id="fsv" disabled>'+S.fs+'</button><button id="fsp">A+</button></div></div>'+
+    '<div class="row"><span class="lbl">Межстрочный</span>'+seg('lh',[[1.4,'плотно'],[1.6,'обычно'],[1.85,'свободно']])+'</div>'+
+    '<div class="row"><span class="lbl">Фон</span>'+seg('theme',[['paper','бумага'],['light','белый'],['dark','тёмный']])+'</div>'+
+    '<div class="row"><span class="lbl">Шрифт</span>'+seg('face',[['serif','книжный'],['sans','простой']])+'</div>'+
+    (book&&book.kind!=='text'?'<div class="row"><span class="lbl">Скан страницы над текстом</span><div class="seg" id="scanSeg"><button data-v="1"'+(book.scan?' class="on"':'')+'>показывать</button><button data-v="0"'+(!book.scan?' class="on"':'')+'>скрыть</button></div></div>':'')+
+    '<h3>Листание</h3>'+
+    '<div class="row"><span class="lbl">Нажатие у края экрана листает</span>'+seg('zones',[['true','вкл'],['false','выкл']])+'</div>'+
+    '<div class="row"><span class="lbl">Плавное перелистывание</span>'+seg('anim',[['true','вкл'],['false','выкл']])+'</div>'+
+    '<div class="row"><span class="lbl">Прятать панели во время чтения</span>'+seg('immersive',[['true','вкл'],['false','выкл']])+'</div>'+
+    '<p class="note">Левая пятая часть экрана — назад, правая — вперёд. Номер страницы внизу открывает ползунок, оглавление, поиск и закладки.</p>'+
+    '<h3>Чтение вслух</h3>'+
+    '<div class="row"><span class="lbl">Голос</span>'+seg('engine',[['phone','телефона'],['gemini','Gemini 🌙']])+'</div>'+
+    '<p class="note">'+(S.engine==='gemini'?(K.gemini?'Голос Gemini звучит как аудиокнига и <b>не выключается вместе с экраном</b>. Бесплатных запросов у Google на голос мало — обычно хватает примерно на полчаса-час в день; когда они кончатся, читалка сама перейдёт на голос телефона.':'Для голоса Gemini нужен ключ — добавьте его в Настройках ⚙.'):'Голос телефона бесплатный и без ограничений, но iPhone может остановить его, когда гаснет экран, — поэтому во время чтения экран не гаснет. Чтобы слушать с выключенным экраном, выберите Gemini 🌙.')+'</p>'+
+    (S.engine==='gemini'?'<div class="row"><span class="lbl">Голос Gemini</span><select class="inp" id="gvs" style="flex:1;min-width:170px">'+GVOICES.map(v=>'<option value="'+v[0]+'"'+(S.gvoice===v[0]?' selected':'')+'>'+v[1]+'</option>').join('')+'</select></div>':'')+
+    '<div class="row"><span class="lbl">Скорость</span><div class="seg"><button id="rm">−</button><button id="rv" disabled>'+S.rate.toFixed(1)+'×</button><button id="rp">+</button></div></div>'+
+    (trOn?'<div class="row"><span class="lbl">Читать</span>'+seg('voice',[['o','оригинал'],['t','перевод'],['b','оба']])+'</div>'+
+      '<div class="row"><span class="lbl">Показывать</span>'+seg('trOnly',[['false','оригинал + перевод'],['true','только перевод']])+'</div>':'')+
+    (book&&book.lang?'<div class="row"><span class="lbl">Голос ('+LNAME_RU[book.lang]+')</span></div>'+voiceSelect(book.lang):'')+
+    (trOn?'<div class="row"><span class="lbl">Голос перевода ('+LNAME_RU[S.target]+')</span></div>'+voiceSelect(S.target):'')+
+    '<p class="note">На iPhone лучшие голоса скачиваются в Настройки → Универсальный доступ → Устный контент → Голоса (выберите «улучшенный» или «Siri»).</p>',s=>{
+    const upd=()=>{saveS();applyLook();updateVoiceTxt();if(G.aud&&!G.aud.loop)G.aud.playbackRate=S.rate};
+    s.querySelector('#fsm').onclick=()=>{S.fs=Math.max(14,S.fs-1);s.querySelector('#fsv').textContent=S.fs;keepPlace(upd)};
+    s.querySelector('#fsp').onclick=()=>{S.fs=Math.min(34,S.fs+1);s.querySelector('#fsv').textContent=S.fs;keepPlace(upd)};
+    s.querySelector('#rm').onclick=()=>{S.rate=Math.max(0.5,Math.round((S.rate-0.1)*10)/10);s.querySelector('#rv').textContent=S.rate.toFixed(1)+'×';upd()};
+    s.querySelector('#rp').onclick=()=>{S.rate=Math.min(2.5,Math.round((S.rate+0.1)*10)/10);s.querySelector('#rv').textContent=S.rate.toFixed(1)+'×';upd()};
+    s.querySelectorAll('.seg[data-k]').forEach(g=>g.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=g.dataset.k;let v=b.dataset.v;
+      S[k]=k==='lh'?+v:(k==='trOnly'||k==='zones'||k==='anim'||k==='immersive')?v==='true':v;if(k==='immersive')setBars(true);g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));keepPlace(upd);
+      if(k==='engine'){G.off=false;if(play.on){const n=play.n,i=play.i;stopReading();playFrom(n,i)}lookSheet()}});
+    const gv=s.querySelector('#gvs');if(gv)gv.onchange=()=>{S.gvoice=gv.value;saveS();toast('Новый голос зазвучит со следующего абзаца',3000);if(play.on&&G.cur){const n=play.n,i=play.i;stopReading();playFrom(n,i)}};
+    const sg=s.querySelector('#scanSeg');if(sg)sg.onclick=e=>{const b=e.target.closest('button');if(!b)return;toggleScan(b.dataset.v==='1');sg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};
+    s.querySelectorAll('select[data-vl]').forEach(sel=>sel.onchange=()=>{S.voices[sel.dataset.vl]=sel.value;saveS();if(tts){tts.cancel();const u=new SpeechSynthesisUtterance(sel.dataset.vl==='ru'?'Так звучит этот голос.':'Hello, this is how this voice sounds.');const v=voiceFor(sel.dataset.vl);if(v){u.voice=v;u.lang=v.lang}u.rate=S.rate;tts.speak(u)}});
+  });
+}
+function voiceSelect(lang){
+  const a=voicesFor(lang);if(!a.length)return '<p class="note">На этом устройстве нет голоса для языка «'+LNAME_RU[lang]+'». Его можно скачать в настройках телефона (Устный контент → Голоса).</p>';
+  const cur=voiceFor(lang);return '<select class="inp" data-vl="'+lang+'">'+a.sort((x,y)=>vq(y)-vq(x)).map(v=>'<option value="'+esc(v.voiceURI)+'"'+(cur&&v.voiceURI===cur.voiceURI?' selected':'')+'>'+esc(v.name)+(vq(v)>=3?' ★':'')+'</option>').join('')+'</select>';
+}
+async function toggleScan(on){
+  if(!book)return;book.scan=on;await DB.put('books',book);
+  if(!on&&book.kind==='pdf'){/* скрытие скана у PDF с текстом: текст берётся из файла */}
+  const sc=$('pages');const n=curN;
+  for(const k of [...shown]){const el=$('col').children[k];el.innerHTML='';el.dataset.state='';shown.delete(k)}
+  $('col').querySelectorAll('.pg').forEach((el,k)=>{if(!el.innerHTML)el.style.minHeight=Math.round(estH(k))+'px'});
+  sc.scrollTop=$('col').children[n].offsetTop;await showPage(n);jumpTo(n,curI);
+}
+function settingsSheet(){
+  openSheet('<h2>Настройки</h2>'+
+    '<h3>Распознавание сканов, фото и рукописей</h3>'+
+    '<p class="note">Лучше всего читает Gemini (Google): сканы, фото, почерк. Ключ бесплатный — получить на <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Без ключа страницы распознаются прямо на телефоне — медленнее и без рукописей.</p>'+
+    '<input class="inp" id="kG" type="password" autocomplete="off" spellcheck="false" placeholder="Ключ Gemini" value="'+esc(K.gemini)+'">'+
+    '<div class="row"><button class="btn small ghost" id="kGt">Проверить ключ</button><span class="note" id="kGs"></span></div>'+
+    '<div class="row"><span class="lbl">Чем распознавать</span><div class="seg" data-k="ocr"><button data-v="auto"'+(S.ocr!=='local'?' class="on"':'')+'>Gemini, без него — телефон</button><button data-v="local"'+(S.ocr==='local'?' class="on"':'')+'>только телефон</button></div></div>'+
+    '<h3>Перевод</h3>'+
+    '<div class="row"><span class="lbl">Переводить на</span><select class="inp" id="tgt" style="flex:1;min-width:160px">'+langOptions(S.target)+'</select></div>'+
+    '<p class="note">Переводит Gemini. Можно добавить запасной бесплатный переводчик Groq — ключ на <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>.</p>'+
+    '<input class="inp" id="kQ" type="password" autocomplete="off" spellcheck="false" placeholder="Ключ Groq (необязательно)" value="'+esc(K.groq)+'">'+
+    '<h3>Перенос на другое устройство</h3>'+
+    '<p class="note">Скопируйте код здесь и вставьте на телефоне или компьютере — ключи и настройки перенесутся. Книги каждое устройство хранит своё.</p>'+
+    '<div class="row"><button class="btn small ghost" id="cpy">Скопировать код</button><button class="btn small ghost" id="pst">Вставить код</button></div>'+
+    '<h3>Память</h3><p class="note" id="memTxt">…</p>'+
+    '<div class="row"><span class="lbl">Экономный режим<small style="display:block;color:var(--muted);font-size:12.5px">сканы попроще, меньше страниц в памяти — для толстых сканов на iPhone</small></span><div class="seg" data-k="lowMem"><button data-v="1"'+(S.lowMem?' class="on"':'')+'>вкл</button><button data-v="0"'+(!S.lowMem?' class="on"':'')+'>выкл</button></div></div>'+
+    '<div class="row" style="margin-top:16px"><button class="btn" id="sok">Сохранить</button></div>',s=>{
+    const saveKeys=()=>{K.gemini=s.querySelector('#kG').value.trim();K.groq=s.querySelector('#kQ').value.trim();saveK()};
+    s.querySelector('.seg[data-k=ocr]').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.ocr=b.dataset.v;saveS();s.querySelectorAll('.seg[data-k=ocr] button').forEach(x=>x.classList.toggle('on',x===b))};
+    s.querySelector('.seg[data-k=lowMem]').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.lowMem=b.dataset.v==='1';saveS();s.querySelectorAll('.seg[data-k=lowMem] button').forEach(x=>x.classList.toggle('on',x===b));imgCache.clear()};
+    s.querySelector('#tgt').onchange=e=>{S.target=e.target.value;saveS();if(book){updateChips();reTranslateVisible()}};
+    s.querySelector('#kGt').onclick=async()=>{saveKeys();const st=s.querySelector('#kGs');st.textContent='Проверяю…';
+      try{const r=await gemini('Return JSON {"ok": true}');st.textContent=r&&r.ok?'✓ Ключ работает':'Ответ странный, но ключ принят'}catch(e){st.textContent=e.code==='bad_key'?'✗ Ключ не подошёл':e.code==='rate_limited'?'Ключ рабочий, но лимит на сейчас исчерпан':'✗ '+e.message}};
+    s.querySelector('#cpy').onclick=async()=>{saveKeys();const code='SLV1:'+btoa(unescape(encodeURIComponent(JSON.stringify({k:K,s:{target:S.target,ocr:S.ocr,rate:S.rate,fs:S.fs,theme:S.theme}}))));
+      try{await navigator.clipboard.writeText(code);toast('Код скопирован. Вставьте его на другом устройстве: Настройки → Вставить код.',5000)}catch(e){prompt('Скопируйте этот код:',code)}};
+    s.querySelector('#pst').onclick=async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){}if(!/SLV1:/.test(t))t=prompt('Вставьте код (начинается с SLV1:)')||'';
+      const m=t.replace(/\s+/g,'').match(/SLV1:([A-Za-z0-9+/=]+)/);if(!m){toast('Код не подходит');return}
+      try{const j=JSON.parse(decodeURIComponent(escape(atob(m[1]))));Object.assign(K,j.k||{});Object.assign(S,j.s||{});saveK();saveS();applyLook();toast('Ключи и настройки перенесены');settingsSheet()}catch(e){toast('Код не подходит')}};
+    s.querySelector('#sok').onclick=()=>{saveKeys();closeSheet();toast('Сохранено');if(book){failed.clear();ocrPump()}};
+    if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>{s.querySelector('#memTxt').textContent='Книги занимают '+(e.usage/1048576).toFixed(0)+' МБ из доступных '+(e.quota/1073741824).toFixed(1)+' ГБ.'});
+  });
+}
+function reTranslateVisible(){if(!book)return;for(const [n,pg] of loaded){delete pg.tr;if($('col').children[n].dataset.state==='full')renderBody(n,pg)}updateChips();if(book.tr)for(const n of want)maybeTranslate(n);applyLook()}
+
+/* ---------- распознать всю книгу ---------- */
+async function startOcrAll(){
+  if(!book||book.kind==='text')return;
+  const keys=new Set((await DB.keys('pages',book.id+':')).map(k=>+k.split(':')[1]));
+  ocrAll={id:book.id,done:keys,stop:false};failed.clear();
+  if(keys.size>=book.n){toast('Вся книга уже распознана');ocrAll=null;return}
+  openSheet('<h2>Распознаю всю книгу</h2><p class="note">Можно читать дальше — распознавание идёт, пока читалка открыта. Готовые страницы сохраняются и второй раз не распознаются.</p><div class="pbar"><i id="oaBar"></i></div><p class="note" id="oaTxt"></p><div class="row"><button class="btn ghost" id="oaStop">Остановить</button><button class="btn" id="oaHide">Читать дальше</button></div>',s=>{
+    s.querySelector('#oaStop').onclick=()=>{ocrAll=null;closeSheet();toast('Распознавание всей книги остановлено')};s.querySelector('#oaHide').onclick=closeSheet});
+  updateOcrAll();ocrPump();
+}
+function updateOcrAll(){
+  if(!ocrAll||!book||ocrAll.id!==book.id)return;const d=ocrAll.done.size,n=book.n;
+  const b=$('oaBar'),t=$('oaTxt');if(b)b.style.width=(d/n*100)+'%';if(t)t.textContent='Готово '+d+' из '+n+' страниц';
+  if(d>=n){ocrAll=null;toast('Вся книга распознана — её можно скачать в меню ⋯',6000);if(t)t.textContent='Готово! Всю книгу можно скачать в меню ⋯'}
+}
+
+/* ---------- скачать ---------- */
+async function bookText(b){
+  const out=[];let missing=0;
+  for(let n=0;n<b.n;n++){const pg=await DB.get('pages',pkey(b.id,n));if(!pg){missing++;out.push({n,paras:null});continue}
+    const tr=b.tr&&b.lang!==S.target?await DB.get('trans',tkey(b.id,n,S.target)):null;out.push({n,paras:pg.paras,tr})}
+  return {pages:out,missing};
+}
+function exportSheet(b){
+  const trOn=b.tr&&b.lang!==S.target;
+  openSheet('<h2>Скачать «'+esc(b.title)+'»</h2>'+
+    '<p class="note"><b>EPUB</b> откроется в любой читалке (Apple Books, ReadEra, на компьютере). А если открыть его в «Слове» на другом телефоне или компьютере — книга сразу будет со всем распознанным, переводом и местом, где вы остановились.</p>'+
+    '<p class="note" id="exN">Проверяю…</p>'+
+    (b.kind!=='text'?'<div class="row" id="exOrow" hidden><span class="lbl">Вложить скан-оригинал</span><div class="seg" id="exO"><button data-v="1" class="on">да</button><button data-v="0">нет</button></div></div><p class="note" id="exOn"></p>':'')+
+    (trOn?'<div class="row"><span class="lbl">Текст в книге</span><div class="seg" id="exW"><button data-v="o" class="on">оригинал</button><button data-v="t">перевод</button><button data-v="b">оба</button></div></div>':'')+
+    '<div class="row" style="margin-top:12px"><button class="btn" id="exE">Скачать EPUB</button><button class="btn ghost" id="exT">TXT</button></div>'+
+    (b.kind!=='text'?'<div class="row"><button class="btn small ghost" id="exAll" hidden>Сначала распознать всю книгу</button></div>':''),async s=>{
+    let what='o',withOrig=true;const w=s.querySelector('#exW');if(w)w.onclick=e=>{const x=e.target.closest('button');if(!x)return;what=x.dataset.v;w.querySelectorAll('button').forEach(y=>y.classList.toggle('on',y===x))};
+    const done=b.kind==='text'?b.n:(await DB.keys('pages',b.id+':')).length;
+    s.querySelector('#exN').textContent=b.kind==='text'?'Книга целиком.':'Распознано '+done+' из '+b.n+' страниц.'+(done<b.n?' Остальные страницы в других читалках будут пустыми, а в «Слове» распознаются, когда до них дойдёте (если вложен скан).':'');
+    if(b.kind!=='text'){const sz=await origSize(b),mb=Math.round(sz/1048576);const row=s.querySelector('#exOrow'),note=s.querySelector('#exOn');
+      if(sz&&sz<=ORIG_MAX){row.hidden=false;note.textContent='Скан нужен, чтобы видеть страницы над текстом и распознавать оставшиеся. Файл станет больше на '+Math.max(1,mb)+' МБ.';
+        s.querySelector('#exO').onclick=e=>{const x=e.target.closest('button');if(!x)return;withOrig=x.dataset.v==='1';s.querySelectorAll('#exO button').forEach(y=>y.classList.toggle('on',y===x))}}
+      else{withOrig=false;note.textContent=sz?'Скан слишком большой ('+mb+' МБ), в файл попадёт только распознанный текст.':''}}
+    const all=s.querySelector('#exAll');if(all&&done<b.n){all.hidden=false;all.onclick=async()=>{closeSheet();if(!book||book.id!==b.id)await openBook(b.id);startOcrAll()}}
+    s.querySelector('#exT').onclick=()=>exportBook(b,'txt',what,false);s.querySelector('#exE').onclick=()=>exportBook(b,'epub',what,withOrig);
+  });
+}
+const xesc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* Файл книги для переноса: внутри EPUB лежат все данные «Слова» — распознанные страницы, переводы,
+   место чтения и (если не слишком большой) сам скан. Другие читалки эти данные просто не замечают. */
+const ORIG_MAX=80*1048576;
+async function origSize(b){const f=await DB.get('files',b.id);if(!f)return 0;if(f.blob)return f.blob.size;return (f.blobs||[]).reduce((a,x)=>a+x.size,0)}
+async function packSlovo(z,b,pages,withOrig){
+  const trans={};for(const k of await DB.keys('trans',b.id+':')){const parts=k.split(':');const v=await DB.get('trans',k);(trans[parts[2]]=trans[parts[2]]||{})[+parts[1]]=v}
+  const data={app:'slovo',v:1,title:b.title,author:b.author,lang:b.lang,kind:b.kind,n:b.n,pos:b.pos,tr:b.tr,scan:b.scan,ocr:b.ocr,chars:b.chars,cover:b.cover,src:b.src,
+    pages:pages.map(pg=>pg.paras),trans,orig:null};
+  if(withOrig&&b.kind!=='text'){const f=await DB.get('files',b.id);
+    if(f&&f.blob){z.file('META-INF/slovo/original.pdf',f.blob,{compression:'STORE'});data.orig='pdf'}
+    else if(f&&f.blobs){f.blobs.forEach((x,i)=>z.file('META-INF/slovo/img-'+String(i).padStart(4,'0')+'.jpg',x,{compression:'STORE'}));data.orig='img'}}
+  z.file('META-INF/slovo/book.json',JSON.stringify(data));
+}
+async function unpackSlovo(z,file){
+  const data=JSON.parse(await z.file('META-INF/slovo/book.json').async('string'));
+  const id=newId();let kind=data.kind,n=data.n;
+  if(data.orig==='pdf'){const blob=await z.file('META-INF/slovo/original.pdf').async('blob');await DB.put('files',{blob:new File([blob],data.src||'book.pdf',{type:'application/pdf'}),type:'pdf'},id)}
+  else if(data.orig==='img'){const fs=Object.keys(z.files).filter(k=>/^META-INF\/slovo\/img-\d+\.jpg$/.test(k)).sort();const blobs=[];for(const k of fs)blobs.push(new Blob([await z.file(k).async('arraybuffer')],{type:'image/jpeg'}));await DB.put('files',{blobs,type:'img'},id)}
+  else if(kind!=='text'){ // скан не вложен — книга становится текстовой, нераспознанные страницы помечены
+    kind='text';data.pages=data.pages.map((p,k)=>p||[{t:'[страница '+(k+1)+' не была распознана]'}])}
+  const d=await DB.open();let done=0;
+  await new Promise((res,rej)=>{const t=d.transaction(['pages','trans'],'readwrite');const P=t.objectStore('pages'),T=t.objectStore('trans');
+    data.pages.forEach((p,k)=>{if(p){P.put({paras:p,src:'import'},pkey(id,k));done++}});
+    for(const l in data.trans||{})for(const k in data.trans[l])T.put(data.trans[l][k],tkey(id,+k,l));
+    t.oncomplete=res;t.onerror=()=>rej(t.error)});
+  const book={id,title:data.title||titleFromName(file.name),author:data.author||'',lang:data.lang||'',kind,n,cover:data.cover||'',added:Date.now(),opened:0,
+    pos:data.pos||{n:0,i:0},tr:!!data.tr,scan:kind==='text'?false:data.scan!==false,ocr:data.ocr,src:data.src,done:kind==='text'?undefined:done,
+    chars:kind==='text'?data.pages.map(p=>(p||[]).reduce((a,x)=>a+x.t.length,0)):undefined};
+  await DB.put('books',book);return book;
+}
+async function exportBook(b,fmt,what,withOrig){
+  toast('Готовлю файл…',20000);
+  const {pages}=await bookText(b);
+  const pick=(pg,i)=>{const o=pg.paras[i].t,t=pg.tr&&pg.tr[i];return what==='t'?(t||o):what==='b'&&t?[o,t]:o};
+  const safe=b.title.replace(/[^\p{L}\p{N} ._-]+/gu,' ').replace(/\s+/g,' ').trim().slice(0,80)||'Книга';
+  let blob,name;
+  if(fmt==='txt'){
+    const lines=[b.title,b.author||'',''];
+    for(const pg of pages){if(!pg.paras){lines.push('[страница '+(pg.n+1)+' не распознана]','');continue}
+      pg.paras.forEach((p,i)=>{const v=pick(pg,i);if(Array.isArray(v))lines.push(v[0],'    '+v[1],'');else lines.push(p.h?v.toUpperCase():v,'')})}
+    blob=new Blob(['﻿'+lines.join('\n')],{type:'text/plain;charset=utf-8'});name=safe+'.txt';
+  }else{
+    const JSZip=await zipLib();const z=new JSZip();z.file('mimetype','application/epub+zip',{compression:'STORE'});
+    z.file('META-INF/container.xml','<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
+    const lang=what==='t'?S.target:(b.lang||'ru');const chs=[];const per=b.kind==='text'?6:20;
+    for(let k=0;k<pages.length;k+=per){
+      const part=pages.slice(k,k+per);let body='';let head='';
+      for(const pg of part){if(!pg.paras){body+='<p class="miss">[страница '+(pg.n+1)+' не распознана]</p>';continue}
+        pg.paras.forEach((p,i)=>{const v=pick(pg,i);if(p.h&&!head)head=Array.isArray(v)?v[0]:v;
+          if(Array.isArray(v))body+='<p>'+xesc(v[0])+'</p><p class="tr">'+xesc(v[1])+'</p>';else body+=p.h?'<h2>'+xesc(v)+'</h2>':'<p>'+xesc(v)+'</p>'})}
+      const title=head?head.slice(0,70):(b.kind==='text'?'Часть '+(chs.length+1):'Страницы '+(part[0].n+1)+'–'+(part[part.length-1].n+1));
+      chs.push(title);
+      z.file('OEBPS/c'+chs.length+'.xhtml','<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml" xml:lang="'+lang+'"><head><title>'+xesc(title)+'</title><link rel="stylesheet" href="s.css"/></head><body>'+body+'</body></html>');
+    }
+    z.file('OEBPS/s.css','p{text-indent:1.3em;margin:0 0 .4em;line-height:1.5}h2{text-align:center;margin:1.2em 0 .6em}p.tr{color:#555;text-indent:0;border-left:3px solid #ddd;padding-left:.6em;margin-bottom:.8em}p.miss{color:#999;text-align:center}');
+    z.file('OEBPS/nav.xhtml','<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Оглавление</title></head><body><nav epub:type="toc"><ol>'+chs.map((t,i)=>'<li><a href="c'+(i+1)+'.xhtml">'+xesc(t)+'</a></li>').join('')+'</ol></nav></body></html>');
+    const uid='urn:uuid:'+b.id;
+    z.file('OEBPS/toc.ncx','<?xml version="1.0" encoding="utf-8"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="'+uid+'"/></head><docTitle><text>'+xesc(b.title)+'</text></docTitle><navMap>'+chs.map((t,i)=>'<navPoint id="n'+(i+1)+'" playOrder="'+(i+1)+'"><navLabel><text>'+xesc(t)+'</text></navLabel><content src="c'+(i+1)+'.xhtml"/></navPoint>').join('')+'</navMap></ncx>');
+    z.file('OEBPS/content.opf','<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="uid">'+uid+'</dc:identifier><dc:title>'+xesc(b.title)+'</dc:title>'+(b.author?'<dc:creator>'+xesc(b.author)+'</dc:creator>':'')+'<dc:language>'+lang+'</dc:language><meta property="dcterms:modified">'+new Date().toISOString().replace(/\.\d+Z$/,'Z')+'</meta></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/><item id="css" href="s.css" media-type="text/css"/>'+
+      chs.map((_,i)=>'<item id="c'+(i+1)+'" href="c'+(i+1)+'.xhtml" media-type="application/xhtml+xml"/>').join('')+'</manifest><spine toc="ncx">'+chs.map((_,i)=>'<itemref idref="c'+(i+1)+'"/>').join('')+'</spine></package>');
+    await packSlovo(z,b,pages,withOrig);
+    blob=await z.generateAsync({type:'blob',mimeType:'application/epub+zip'});name=safe+'.epub';
+  }
+  $('toast').hidden=true;
+  const file=new File([blob],name,{type:blob.type});
+  if((isIOS||/Android/i.test(navigator.userAgent))&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:b.title});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+  toast('Файл «'+name+'» сохранён',4000);
+}
+
+/* ---------- всплывающее меню у абзаца ---------- */
+let popFor=null;
+function showPop(p,x,y){
+  const n=+p.closest('.pg').dataset.n,i=+p.dataset.i;popFor={n,i};
+  const pg=loaded.get(n);const canTr=book.lang&&book.lang!==S.target;
+  const pop=$('pop');pop.innerHTML='<button data-a="play">▶ Читать отсюда</button>'+(canTr&&!(book.tr&&pg&&pg.tr)?'<button data-a="tr">Перевести</button>':'')+'<button data-a="copy">Копировать</button>';
+  pop.hidden=false;const w=pop.offsetWidth,h=pop.offsetHeight;
+  pop.style.left=Math.max(8,Math.min(innerWidth-w-8,x-w/2))+'px';pop.style.top=Math.max(60,y-h-14)+'px';
+}
+function hidePop(){$('pop').hidden=true;popFor=null}
+$('pop').onclick=async e=>{const a=e.target.closest('[data-a]');if(!a||!popFor)return;const {n,i}=popFor;hidePop();
+  if(a.dataset.a==='play'){unlockTts();G.unlock();stopReading();playFrom(n,i)}
+  else if(a.dataset.a==='copy'){const pg=loaded.get(n);try{await navigator.clipboard.writeText(pg.paras[i].t);toast('Скопировано')}catch(e){}}
+  else if(a.dataset.a==='tr'){if(!book.tr){book.tr=true;DB.put('books',book);updateChips();applyLook()}maybeTranslate(n);for(const k of want)maybeTranslate(k)}};
+$('col').addEventListener('click',e=>{
+  // края экрана листают, как в ReadEra: левая полоса — назад, правая — вперёд
+  if(S.zones&&!e.target.closest('[data-act],button,a')&&$('pop').hidden){const w=innerWidth,x=e.clientX;
+    if(x<w*0.2){turn(-1);return}if(x>w*0.8){turn(1);return}}
+  const act=e.target.closest('[data-act]');
+  if(act){const n=+act.closest('.pg').dataset.n;
+    if(act.dataset.act==='retry'){failed.delete(n);ocrPump();setState(n)}
+    else if(act.dataset.act==='scan')toggleScan(!book.scan);
+    else if(act.dataset.act==='reocr'){if(!confirm('Распознать страницу '+(n+1)+' заново?'))return;DB.del('pages',pkey(book.id,n));DB.del('trans',tkey(book.id,n,S.target));loaded.delete(n);failed.delete(n);
+      forceOcr.add(n);const el=$('col').children[n];el.dataset.state='';el.innerHTML='';showPage(n);want.add(n);ocrPump()}
+    return}
+  const img=e.target.closest('img.scan');if(img){$('zoom').querySelector('img').src=img.src;$('zoom').hidden=false;$('zoom').classList.remove('big');return}
+  const p=e.target.closest('.p');if(p&&!window.getSelection().toString()){if(popFor&&!$('pop').hidden){hidePop();return}showPop(p,e.clientX,e.clientY);return}
+  if(S.immersive)setBars(!barsOn);
+});
+/* перелистнуть на экран вперёд или назад */
+function turn(d){
+  const sc=$('pages'),h=sc.clientHeight,lh=S.fs*S.lh;hidePop();
+  const by=Math.max(100,h-lh*1.6)*d;
+  if(S.anim)sc.scrollBy({top:by,behavior:'smooth'});else sc.scrollTop+=by;
+  scrollLock=Date.now();if(S.immersive&&d>0)setBars(false);
+}
+/* панели прячутся во время чтения и появляются, если чуть прокрутить назад или нажать в середину */
+let barsOn=true,lastTop=0;
+function setBars(on){barsOn=on;$('reader').classList.toggle('bars-off',!on)}
+$('pages').addEventListener('scroll',()=>{if(!S.immersive||!book)return;const t=$('pages').scrollTop,d=t-lastTop;lastTop=t;if(d>14&&barsOn)setBars(false);else if(d<-40&&!barsOn)setBars(true)},{passive:true});
+
+/* ---------- навигация: ползунок страниц, оглавление, поиск, закладки ---------- */
+let backTo=null;
+async function goTo(n,i,flash){
+  if(!book)return;n=Math.max(0,Math.min(book.n-1,n));
+  backTo={n:curN,i:curI,o:curO};
+  const sc=$('pages'),pg=$('col').children[n];if(!pg)return;
+  restoring=true;sc.scrollTop=pg.offsetTop;want.add(n);
+  await showPage(n);
+  if(book.kind!=='text'&&!loaded.has(n)){ocrPump();await waitUntil(()=>loaded.has(n)||failed.has(n),play.tok,60000)}
+  jumpTo(n,i||0,40);
+  setTimeout(()=>{jumpTo(n,i||0,40);restoring=false;updatePos();
+    if(flash){const el=$('col').children[n].querySelector('.p[data-i="'+(i||0)+'"]');if(el){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}}},500);
+}
+async function bookPages(){
+  const {keys,vals}=await DB.range('pages',book.id+':');
+  return keys.map((k,j)=>({n:+String(k).split(':')[1],paras:(vals[j]&&vals[j].paras)||[]}));
+}
+function navSheet(tab){
+  if(!book)return;tab=tab||'toc';const b=book;
+  openSheet('<h2>Страницы</h2>'+
+    '<div class="navnum"><b id="nvNum">'+(curN+1)+'</b><span>из '+b.n+'</span><span style="flex:1"></span>'+
+      (backTo?'<button class="btn small ghost" id="nvBack">↩ к стр. '+(backTo.n+1)+'</button>':'')+'</div>'+
+    '<input type="range" class="slider" id="nvR" min="1" max="'+b.n+'" value="'+(curN+1)+'">'+
+    '<div class="row"><input class="inp" id="nvIn" type="number" inputmode="numeric" min="1" max="'+b.n+'" placeholder="Номер страницы" style="flex:1;min-width:120px"><button class="btn" id="nvGo">Перейти</button></div>'+
+    '<div class="tabs"><button data-t="toc">Оглавление</button><button data-t="marks">Закладки</button><button data-t="find">Поиск</button></div>'+
+    '<div id="nvBody"></div>',s=>{
+    const r=s.querySelector('#nvR'),num=s.querySelector('#nvNum');
+    r.oninput=()=>{num.textContent=r.value};
+    r.onchange=()=>{closeSheet();goTo(+r.value-1,0)};
+    const go=()=>{const k=parseInt(s.querySelector('#nvIn').value,10);if(k>=1&&k<=b.n){closeSheet();goTo(k-1,0)}else toast('Нет такой страницы: от 1 до '+b.n)};
+    s.querySelector('#nvGo').onclick=go;s.querySelector('#nvIn').onkeydown=e=>{if(e.key==='Enter')go()};
+    const bk=s.querySelector('#nvBack');if(bk)bk.onclick=()=>{const t=backTo;closeSheet();goTo(t.n,t.i)};
+    const tabs=s.querySelectorAll('.tabs button');
+    const show=t=>{tabs.forEach(x=>x.classList.toggle('on',x.dataset.t===t));navTab(t,s.querySelector('#nvBody'))};
+    tabs.forEach(x=>x.onclick=()=>show(x.dataset.t));show(tab);
+  });
+}
+const pgLabel=n=>'стр. '+(n+1);
+async function navTab(t,box){
+  const b=book;
+  if(t==='toc'){
+    box.innerHTML='<div class="nlist"><div class="empty2">Собираю оглавление…</div></div>';
+    const pages=await bookPages();const items=[];
+    for(const pg of pages)pg.paras.forEach((p,i)=>{if(p.h&&p.t.length<160)items.push({n:pg.n,i,t:p.t})});
+    const L=box.querySelector('.nlist');
+    if(!items.length){L.innerHTML='<div class="empty2">'+(b.kind==='text'?'В этой книге нет заголовков.':'Заголовки появятся по мере распознавания страниц. Распознано '+pages.length+' из '+b.n+' — всю книгу можно распознать в меню ⋯.')+'</div>';return}
+    // одинаковые заголовки подряд (колонтитулы) — один раз
+    const seen=new Set();L.innerHTML='';
+    for(const x of items.slice(0,600)){const key=x.t.toLowerCase();if(seen.has(key)&&items.length>40)continue;seen.add(key);
+      const el=document.createElement('button');el.innerHTML='<small>'+pgLabel(x.n)+'</small><span>'+esc(x.t)+'</span>';
+      el.onclick=()=>{closeSheet();goTo(x.n,x.i,true)};L.appendChild(el)}
+  }else if(t==='marks'){
+    const marks=b.marks||[];
+    box.innerHTML='<button class="btn" id="mkAdd" style="width:100%">＋ Закладка на стр. '+(curN+1)+'</button><div class="nlist" style="margin-top:8px"></div>';
+    const L=box.querySelector('.nlist');
+    const draw=()=>{L.innerHTML='';if(!marks.length){L.innerHTML='<div class="empty2">Закладок пока нет.</div>';return}
+      marks.slice().sort((a,c)=>a.n-c.n||a.i-c.i).forEach(m=>{const el=document.createElement('button');
+        el.innerHTML='<small>'+pgLabel(m.n)+'</small><span>'+esc(m.t||'')+'</span><span class="x" title="Удалить">✕</span>';
+        el.onclick=e=>{if(e.target.closest('.x')){b.marks=marks.splice(marks.indexOf(m),1)&&marks;DB.put('books',b);draw();return}closeSheet();goTo(m.n,m.i,true)};L.appendChild(el)})};
+    box.querySelector('#mkAdd').onclick=()=>{const pg=loaded.get(curN);const t=pg&&pg.paras[Math.max(0,curI)]?pg.paras[Math.max(0,curI)].t.slice(0,90):'';
+      marks.push({n:curN,i:Math.max(0,curI),t,ts:Date.now()});b.marks=marks;DB.put('books',b);draw();toast('Закладка добавлена')};
+    draw();
+  }else{
+    box.innerHTML='<div class="row"><input class="inp" id="fq" type="search" placeholder="Слово или фраза" style="flex:1"><button class="btn" id="fgo">Найти</button></div><div class="nlist" style="margin-top:6px"></div>';
+    const q=box.querySelector('#fq'),L=box.querySelector('.nlist');
+    const run=async()=>{const w=q.value.trim();if(w.length<2){toast('Введите хотя бы 2 буквы');return}
+      L.innerHTML='<div class="empty2">Ищу…</div>';const pages=await bookPages();const res=[];const lw=w.toLowerCase();
+      for(const pg of pages){pg.paras.forEach((p,i)=>{const k=p.t.toLowerCase().indexOf(lw);if(k>=0&&res.length<200)res.push({n:pg.n,i,t:p.t,k})})}
+      L.innerHTML='';
+      if(!res.length){L.innerHTML='<div class="empty2">Не нашлось.'+(b.kind!=='text'&&pages.length<b.n?' Поиск идёт только по распознанным страницам ('+pages.length+' из '+b.n+').':'')+'</div>';return}
+      for(const x of res){const a=Math.max(0,x.k-40),snip=(a?'…':'')+x.t.slice(a,x.k)+'<mark>'+esc(x.t.substr(x.k,w.length))+'</mark>'+x.t.slice(x.k+w.length,x.k+w.length+60)+'…';
+        const el=document.createElement('button');el.innerHTML='<small>'+pgLabel(x.n)+'</small><span>'+snip.replace(/<(?!\/?mark>)/g,'&lt;')+'</span>';
+        el.onclick=()=>{closeSheet();goTo(x.n,x.i,true)};L.appendChild(el)}
+      if(res.length>=200)L.insertAdjacentHTML('beforeend','<div class="empty2">Показаны первые 200 совпадений.</div>')};
+    box.querySelector('#fgo').onclick=run;q.onkeydown=e=>{if(e.key==='Enter')run()};setTimeout(()=>q.focus(),50);
+  }
+}
+$('navBtn').onclick=()=>navSheet('toc');
+$('posTxt').onclick=()=>navSheet('toc');
+$('zoom').addEventListener('dblclick',()=>$('zoom').classList.toggle('big'));
+$('zoomX').onclick=()=>{$('zoom').hidden=true};
+
+/* ---------- кнопки ---------- */
+function closeBook(){setBars(true);backTo=null;store.set('slovo.open',null);stopReading();if(book){savePosNow()}book=null;ocrAll=null;if(obs)obs.disconnect();$('col').innerHTML='';$('reader').hidden=true;$('shelf').hidden=false;hidePop();renderShelf()}
+$('backBtn').onclick=()=>{if(history.state&&history.state.r)history.back();else closeBook()};
+window.addEventListener('popstate',()=>{if(!$('sheet').hidden){closeSheet();if(book)history.pushState({r:1},'');return}if(book)closeBook()});
+function unlockTts(){try{if(tts){const u=new SpeechSynthesisUtterance(' ');u.volume=0;tts.speak(u)}}catch(e){}}
+function togglePlay(fromScreen){
+  if(play.on&&G.cur&&!play.paused){gPause();return}
+  if(play.on&&play.paused){gResume();return}
+  if(play.on){stopReading();savePosNow();return}
+  if(!book)return;
+  // продолжить с того места, где остановился голос, если экран с тех пор не листали; иначе — с абзаца наверху экрана
+  // если после остановки экран не листали — продолжаем ровно с того абзаца, где остановился голос
+  const p=book.pos||{};const useSaved=(!fromScreen||(play.stopAt&&scrollLock<play.stopAt+1500&&play.n!=null&&book.id===play.book))&&p.n!=null;
+  const n=useSaved?p.n:curN,i=useSaved?Math.max(0,p.i||0):Math.max(0,curI);playFrom(n,i);
+}
+$('playBtn').onclick=()=>{unlockTts();G.unlock();togglePlay(true)};
+$('prevBtn').onclick=()=>step(-1);$('nextBtn').onclick=()=>step(1);
+$('aaBtn').onclick=lookSheet;$('voiceTxt').onclick=lookSheet;
+$('moreBtn').onclick=()=>book&&bookMenu(book,false);
+$('langChip').onclick=()=>book&&langSheet(book);
+$('trChip').onclick=async()=>{if(!book)return;book.tr=!book.tr;await DB.put('books',book);updateChips();applyLook();
+  if(book.tr){if(!K.gemini&&!K.groq){toast('Для перевода нужен ключ Gemini — добавьте его в Настройках.',6000);settingsSheet();return}for(const n of want)maybeTranslate(n);toast('Перевожу на '+LNAME_RU[S.target]+' то, что на экране',3000)}
+  else for(const [n,pg] of loaded)if($('col').children[n].dataset.state==='full')renderBody(n,pg)};
+$('setBtn').onclick=settingsSheet;
+$('addFile').onclick=()=>$('fFile').click();
+$('addPhoto').onclick=()=>{addImgTarget=null;$('fPhoto').click()};
+$('addCam').onclick=()=>{camBook=null;$('fCam').click()};
+let camBook=null;
+$('fFile').onchange=e=>{const f=[...e.target.files];e.target.value='';importFiles(f)};
+$('fPhoto').onchange=async e=>{const f=[...e.target.files];e.target.value='';if(!f.length)return;
+  if(addImgTarget){const b=addImgTarget;addImgTarget=null;toast('Добавляю фото…',20000);await importImages(f,b);toast('Фото добавлены');if(book&&book.id===b.id)openBook(b.id);else renderShelf()}else importFiles(f)};
+$('fCam').onchange=async e=>{const f=[...e.target.files];e.target.value='';if(!f.length)return;
+  toast('Сохраняю снимок…',20000);camBook=await importImages(f,camBook);$('toast').hidden=true;
+  openSheet('<h2>Страница '+camBook.n+' сохранена</h2><p class="note">Снимите следующую страницу или откройте то, что уже снято.</p><div class="row"><button class="btn" id="cMore">Снять ещё</button><button class="btn ghost" id="cDone">Готово, читать</button></div>',s=>{
+    s.querySelector('#cMore').onclick=()=>{closeSheet();$('fCam').click()};s.querySelector('#cDone').onclick=()=>{closeSheet();const id=camBook.id;camBook=null;renderShelf();openBook(id)}})};
+$('addText').onclick=()=>openSheet('<h2>Вставить текст</h2><p class="note">Скопируйте текст из Telegram, письма, сайта — и вставьте сюда.</p><input class="inp" id="ptT" placeholder="Название (необязательно)" style="margin-bottom:8px"><textarea class="inp" id="ptX" placeholder="Текст…"></textarea><div class="row" style="margin-top:10px"><button class="btn" id="ptOk">Добавить на полку</button></div>',s=>{
+  s.querySelector('#ptOk').onclick=async()=>{const t=s.querySelector('#ptX').value;if(!t.trim()){toast('Вставьте текст');return}
+    const title=s.querySelector('#ptT').value.trim()||clean(t).slice(0,50)+(clean(t).length>50?'…':'');
+    try{const b=await saveTextBook({title,author:'',lang:'',paras:parasFromPlain(t),cover:''},'paste');closeSheet();await renderShelf();openBook(b.id)}catch(e){toast(e.message)}}});
+// перетаскивание файлов на компьютере
+let dragN=0;
+addEventListener('dragenter',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files')){dragN++;$('drop').hidden=false}});
+addEventListener('dragleave',()=>{if(--dragN<=0){dragN=0;$('drop').hidden=true}});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();dragN=0;$('drop').hidden=true;if(e.dataTransfer.files.length)importFiles(e.dataTransfer.files)});
+// вставка фото или текста из буфера (Ctrl+V на компьютере)
+addEventListener('paste',e=>{if(!$('sheet').hidden||$('shelf').hidden)return;const fs=[...(e.clipboardData&&e.clipboardData.files)||[]];if(fs.length){e.preventDefault();importFiles(fs)}});
+
+/* ---------- старт ---------- */
+applyLook();
+renderShelf().then(()=>{
+});
+addEventListener('pagehide',()=>{store.set('slovo.open',null);if(book){savePosNow()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){store.set('slovo.open',null);if(book){savePosNow()}}else if(book)store.set('slovo.open',book.id)});
+if(crashedLast){store.set('slovo.open',null);setTimeout(()=>toast('В прошлый раз телефону не хватило памяти, и читалка закрылась. Включил экономный режим — книги и место чтения сохранены.',8000),600)}
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.addEventListener('error',e=>console.error('ERR',e.message));
+window.addEventListener('unhandledrejection',e=>console.error('REJ',e.reason&&e.reason.message||e.reason));
+</script>
+</body>
+</html>
